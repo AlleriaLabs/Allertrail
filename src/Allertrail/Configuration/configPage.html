@@ -30,16 +30,13 @@
                         <button id="RefreshHistory" is="emby-button" type="button" class="raised emby-button">
                             <span>Refresh results</span>
                         </button>
-                        <button id="RunDownloads" is="emby-button" type="button" class="raised emby-button">
-                            <span>Download authorized trailers</span>
-                        </button>
                     </div>
                     <div id="ScanStatus" role="status" aria-live="polite">Starting Allertrail dashboard…</div>
                     <div id="LatestStats" class="allertrail-stats"></div>
                     <h4>Recent scans</h4>
                     <div class="table-responsive">
                         <table id="AllertrailHistory">
-                            <thead><tr><th>Completed</th><th>Status</th><th>Media items</th><th>Local trailers</th><th>TMDb references</th></tr></thead>
+                            <thead><tr><th>Completed</th><th>Status</th><th>Media items</th><th>Local trailers</th><th>TMDb references</th><th>Auto-downloaded</th></tr></thead>
                             <tbody id="AllertrailHistoryRows"><tr><td colspan="5">No scan history yet.</td></tr></tbody>
                         </table>
                     </div>
@@ -56,12 +53,7 @@
                 <section class="allertrail-panel">
                     <h3>Settings</h3>
                     <p class="allertrail-muted">Plugin updates are loaded by Jellyfin at server startup. Installing an update does not safely hot-reload the plugin. Wait until viewers finish before restarting Jellyfin; Allertrail will not restart the server automatically.</p>
-                    <p>Allertrail verifies YouTube metadata but does not download hosted YouTube/Vimeo videos. To download, provide direct HTTPS video-file URLs from sources that explicitly authorize downloading. Supported formats: MP4, M4V, MKV and WebM. Maximum file size: 2 GB.</p>
-                    <div class="inputContainer">
-                        <label class="inputLabel inputLabelUnfocused" for="AuthorizedTrailerUrlsJson">Authorized direct trailer URLs (JSON)</label>
-                        <textarea id="AuthorizedTrailerUrlsJson" is="emby-input" rows="6" spellcheck="false"></textarea>
-                        <div class="fieldDescription">Use a JSON object mapping each Jellyfin media item ID (N format) to its direct HTTPS video-file URL. Example: {"ITEM_ID":"https://provider.example/trailer.mp4"}. This is administrator-supplied; Allertrail does not extract streams from hosted video pages.</div>
-                    </div>
+                    <p>Automatic downloads run as part of every scheduled library scan. Allertrail searches Internet Archive for an exact-title trailer file, verifies that the record declares an approved Creative Commons or public-domain license, and downloads only a direct MP4, M4V, MKV or WebM trailer file. YouTube and Vimeo hosted pages are never downloaded. The scan checks up to 10 eligible missing items per run; existing trailer files are never overwritten. Results appear in scan history and the Jellyfin server log.</p>
                     <form id="AllertrailConfigForm">
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
@@ -116,12 +108,10 @@
             const AllertrailConfig = {
                 pluginUniqueId: 'c5f4a35a-84d0-4c65-93d8-8f9aab4a1f21',
                 taskKey: 'AllertrailLibraryTrailerScan',
-                downloadTaskKey: 'AllertrailAuthorizedTrailerDownloads'
             };
 
             let allertrailInitialized = false;
             let allertrailTaskId = '';
-            let allertrailDownloadTaskId = '';
 
             function errorText(error) {
                 if (!error) return 'Unknown error';
@@ -241,7 +231,7 @@
 
                 if (!history.length) {
                     setStatus('No scan has completed yet. Select “Run scan now” to begin.');
-                    rows.innerHTML = '<tr><td colspan="5">No scan history yet.</td></tr>';
+                    rows.innerHTML = '<tr><td colspan="6">No scan history yet.</td></tr>';
                     return;
                 }
 
@@ -260,7 +250,8 @@
                         entry.Status || 'Unknown',
                         String(entry.TotalItems || 0),
                         String(entry.ItemsWithLocalTrailer || 0) + ' / ' + String(entry.ItemsMissingLocalTrailer || 0) + ' missing',
-                        String(entry.HostedTrailerReferences || 0)
+                        String(entry.HostedTrailerReferences || 0),
+                        String(entry.AutomaticTrailersDownloaded || 0) + ' downloaded'
                     ].forEach(function (value) {
                         const cell = document.createElement('td');
                         cell.textContent = value;
@@ -288,12 +279,6 @@
                         const task = (tasks || []).find(function (item) {
                             return item.Key === AllertrailConfig.taskKey;
                         });
-                        const downloadTask = (tasks || []).find(function (item) {
-                            return item.Key === AllertrailConfig.downloadTaskKey;
-                        });
-                        allertrailDownloadTaskId = downloadTask ? downloadTask.Id : '';
-                        document.querySelector('#RunDownloads').disabled = !allertrailDownloadTaskId;
-                        document.querySelector('#RunDownloads').title = downloadTask ? '' : 'Jellyfin has not registered the Allertrail download task';
                         allertrailTaskId = task ? task.Id : '';
                         const button = document.querySelector('#RunScan');
                         button.disabled = !allertrailTaskId;
@@ -320,7 +305,6 @@
                         document.querySelector('#IncludeSeries').checked = config.IncludeSeries !== false;
                         document.querySelector('#PreferredQuality').value = config.PreferredQuality || '1080p';
                         document.querySelector('#FallbackQuality').value = config.FallbackQuality || '720p';
-                        document.querySelector('#AuthorizedTrailerUrlsJson').value = config.AuthorizedTrailerUrlsJson || '{}';
                         renderHistory(config);
                     })
                     .catch(function (error) {
@@ -363,30 +347,6 @@
                     .finally(function () { button.disabled = false; });
             });
 
-            document.querySelector('#RunDownloads').addEventListener('click', function () {
-                if (!allertrailDownloadTaskId) {
-                    setStatus('Cannot download: Jellyfin has not registered the Allertrail download task.');
-                    return;
-                }
-                const button = this;
-                button.disabled = true;
-                setStatus('Starting authorized trailer downloads…');
-                withTimeout(function () {
-                    return ApiClient.ajax({
-                        type: 'POST',
-                        url: ApiClient.getUrl('ScheduledTasks/Running/' + encodeURIComponent(allertrailDownloadTaskId))
-                    });
-                }, 'Starting trailer downloads')
-                    .then(function () {
-                        setStatus('Jellyfin accepted the download task. Check Scheduled Tasks and the server log for per-item results.');
-                    })
-                    .catch(function (error) {
-                        setStatus('Download task request failed: ' + errorText(error));
-                        console.error('Allertrail download task start failed:', error);
-                    })
-                    .finally(function () { button.disabled = false; });
-            });
-
             document.querySelector('#RefreshHistory').addEventListener('click', function () {
                 const button = this;
                 button.disabled = true;
@@ -414,8 +374,6 @@
                         config.IncludeSeries = document.querySelector('#IncludeSeries').checked;
                         config.PreferredQuality = document.querySelector('#PreferredQuality').value;
                         config.FallbackQuality = document.querySelector('#FallbackQuality').value;
-                        config.AuthorizedTrailerUrlsJson = document.querySelector('#AuthorizedTrailerUrlsJson').value.trim() || '{}';
-                        JSON.parse(config.AuthorizedTrailerUrlsJson);
                         return withTimeout(function () {
                             return ApiClient.updatePluginConfiguration(AllertrailConfig.pluginUniqueId, config);
                         }, 'Saving settings');
