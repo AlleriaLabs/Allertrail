@@ -12,8 +12,8 @@
         "changelog": "Fixes dashboard scan-history loading, adds request timeouts and visible Jellyfin API errors, and improves scheduled-task diagnostics.",
         "targetAbi": "12.0.0.0",
         "sourceUrl": "https://github.com/AlleriaLabs/Allertrail/releases/download/v0.1.1.0/Allertrail-Jellyfin-12.zip",
-        "checksum": "60fa2fb2be7eb9120d9e44178f522489",
-        "timestamp": "2026-12-07T08:26:36Z"
+        "checksum": "5593163af50add06e1b9f24eb1882c6d",
+        "timestamp": "2026-12-07T08:35:08Z"
       },
       {
         "version": "0.1.0.0",
