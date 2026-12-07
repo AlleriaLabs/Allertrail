@@ -1,4 +1,3 @@
-using Allertrail.Services;
 using MediaBrowser.Model.Plugins;
 
 namespace Allertrail.Configuration;
@@ -31,7 +30,7 @@ public sealed class PluginConfiguration : BasePluginConfiguration
     public List<TrailerScanHistoryEntry> ScanHistory { get; set; } = [];
 
     /// <summary>Latest discovered hosted trailer references, newest scan first.</summary>
-    public List<DiscoveredTrailerEntry> DiscoveredTrailers { get; set; } = [];
+    public string DiscoveredTrailersJson { get; set; } = "[]";
 }
 
 /// <summary>
