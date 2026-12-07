@@ -31,6 +31,9 @@ public sealed class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Latest discovered hosted trailer references, newest scan first.</summary>
     public string DiscoveredTrailersJson { get; set; } = "[]";
+
+    /// <summary>JSON object mapping Jellyfin item IDs (N format) to administrator-authorized direct HTTPS video-file URLs.</summary>
+    public string AuthorizedTrailerUrlsJson { get; set; } = "{}";
 }
 
 /// <summary>
