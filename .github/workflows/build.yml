@@ -1,0 +1,36 @@
+name: Build Allertrail
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore src/Allertrail/Allertrail.csproj
+
+      - name: Build
+        run: dotnet build src/Allertrail/Allertrail.csproj --configuration Release --no-restore
+
+      - name: Upload plugin DLL
+        uses: actions/upload-artifact@v4
+        with:
+          name: Allertrail-Jellyfin-12.2
+          path: src/Allertrail/bin/Release/net10.0/Jellyfin.Plugin.Allertrail.dll
+          if-no-files-found: error
