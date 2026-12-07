@@ -36,7 +36,7 @@
                     <h4>Recent scans</h4>
                     <div class="table-responsive">
                         <table id="AllertrailHistory">
-                            <thead><tr><th>Completed</th><th>Status</th><th>Library items</th><th>Local trailers</th><th>TMDb references</th></tr></thead>
+                            <thead><tr><th>Completed</th><th>Status</th><th>Media items</th><th>Local trailers</th><th>TMDb references</th></tr></thead>
                             <tbody id="AllertrailHistoryRows"><tr><td colspan="5">No scan history yet.</td></tr></tbody>
                         </table>
                     </div>
@@ -158,9 +158,7 @@
                 const latest = history[0];
                 setStatus('Last scan: ' + formatDate(latest.CompletedAt) + ' — ' + (latest.Status || 'Unknown') +
                     (latest.Note ? ' · ' + latest.Note : ''));
-                addStat(stats, 'Library items', latest.TotalItems);
-                addStat(stats, 'Movies', latest.Movies);
-                addStat(stats, 'TV series', latest.Series);
+                addStat(stats, 'Media items', latest.TotalItems);
                 addStat(stats, 'With local trailers', latest.ItemsWithLocalTrailer);
                 addStat(stats, 'Missing local trailers', latest.ItemsMissingLocalTrailer);
                 addStat(stats, 'TMDb references found', latest.HostedTrailerReferences);
