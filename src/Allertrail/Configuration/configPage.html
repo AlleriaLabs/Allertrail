@@ -362,6 +362,30 @@
                     .finally(function () { button.disabled = false; });
             });
 
+            document.querySelector('#RunDownloads').addEventListener('click', function () {
+                if (!allertrailDownloadTaskId) {
+                    setStatus('Cannot download: Jellyfin has not registered the Allertrail download task.');
+                    return;
+                }
+                const button = this;
+                button.disabled = true;
+                setStatus('Starting authorized trailer downloads…');
+                withTimeout(function () {
+                    return ApiClient.ajax({
+                        type: 'POST',
+                        url: ApiClient.getUrl('ScheduledTasks/Running/' + encodeURIComponent(allertrailDownloadTaskId))
+                    });
+                }, 'Starting trailer downloads')
+                    .then(function () {
+                        setStatus('Jellyfin accepted the download task. Check Scheduled Tasks and the server log for per-item results.');
+                    })
+                    .catch(function (error) {
+                        setStatus('Download task request failed: ' + errorText(error));
+                        console.error('Allertrail download task start failed:', error);
+                    })
+                    .finally(function () { button.disabled = false; });
+            });
+
             document.querySelector('#RefreshHistory').addEventListener('click', function () {
                 const button = this;
                 button.disabled = true;
