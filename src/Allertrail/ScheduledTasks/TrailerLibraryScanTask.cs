@@ -96,7 +96,7 @@ public sealed class TrailerLibraryScanTask(
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 processed++;
-                if (downloaded >= MaximumAutomaticDownloadsPerScan) break;
+                if (attempted >= MaximumAutomaticDownloadsPerScan) break;
                 if (string.IsNullOrWhiteSpace(item.Path)) continue;
 
                 var isSeries = item is Series;
@@ -135,6 +135,8 @@ public sealed class TrailerLibraryScanTask(
 
             entry.AutomaticTrailersDownloaded = downloaded;
             entry.AutomaticDownloadAttempts = attempted;
+            entry.ItemsWithLocalTrailer += downloaded;
+            entry.ItemsMissingLocalTrailer = Math.Max(0, entry.ItemsMissingLocalTrailer - downloaded);
             entry.Note = string.Join(" ", new[]
             {
                 entry.Note,
