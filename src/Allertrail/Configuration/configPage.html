@@ -163,13 +163,15 @@
                 return ApiClient.getPluginConfiguration(AllertrailConfig.pluginUniqueId).then(renderHistory);
             }
 
-            document.querySelector('#AllertrailConfigPage').addEventListener('pageshow', function () {
+            let allertrailPageInitialized = false;
+            function initializeAllertrailPage() {
+                if (allertrailPageInitialized) return;
+                allertrailPageInitialized = true;
+                const status = document.querySelector('#ScanStatus');
+                status.textContent = 'Connecting to Jellyfin…';
                 Dashboard.showLoadingMsg();
-                Promise.all([
-                    ApiClient.getPluginConfiguration(AllertrailConfig.pluginUniqueId),
-                    ApiClient.getJSON(ApiClient.getUrl('ScheduledTasks'))
-                ]).then(function (values) {
-                    const config = values[0];
+
+                ApiClient.getPluginConfiguration(AllertrailConfig.pluginUniqueId).then(function (config) {
                     document.querySelector('#Enabled').checked = config.Enabled !== false;
                     document.querySelector('#TmdbApiKey').value = config.TmdbApiKey || '';
                     document.querySelector('#ScanIntervalHours').value = config.ScanIntervalHours || 24;
@@ -178,20 +180,31 @@
                     document.querySelector('#PreferredQuality').value = config.PreferredQuality || '1080p';
                     document.querySelector('#FallbackQuality').value = config.FallbackQuality || '720p';
                     renderHistory(config);
-                    const task = (values[1] || []).find(function (item) {
+                }).catch(function (error) {
+                    status.textContent = 'Unable to load Allertrail configuration from Jellyfin. Reload this page; if it persists, check the Jellyfin server log.';
+                    console.error('Allertrail configuration load failed:', error);
+                }).then(function () {
+                    return ApiClient.getJSON(ApiClient.getUrl('ScheduledTasks'));
+                }).then(function (tasks) {
+                    const task = (tasks || []).find(function (item) {
                         return item.Key === AllertrailConfig.taskKey;
                     });
                     document.querySelector('#RunScan').disabled = !task;
                     document.querySelector('#RunScan').dataset.taskId = task ? task.Id : '';
                     if (!task) {
-                        document.querySelector('#ScanStatus').textContent += ' The scheduled task is not registered by Jellyfin yet.';
+                        status.textContent = 'Allertrail settings loaded, but Jellyfin has not registered its scan task. Restart Jellyfin once, then reload this page.';
                     }
+                }).catch(function (error) {
+                    status.textContent = 'Could not retrieve Jellyfin scheduled tasks. Check the server log and reload this page.';
+                    console.error('Allertrail scheduled task lookup failed:', error);
+                }).finally(function () {
                     Dashboard.hideLoadingMsg();
-                }).catch(function () {
-                    Dashboard.hideLoadingMsg();
-                    document.querySelector('#ScanStatus').textContent = 'Unable to load Allertrail status. Check the Jellyfin server log and confirm the plugin is loaded.';
                 });
-            });
+            }
+
+            // Initialize immediately; Jellyfin may insert this page without firing pageshow on it.
+            initializeAllertrailPage();
+            document.querySelector('#AllertrailConfigPage').addEventListener('pageshow', initializeAllertrailPage);
 
             document.querySelector('#RunScan').addEventListener('click', function () {
                 const taskId = this.dataset.taskId;
