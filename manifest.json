@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.2.5.0",
+        "changelog": "Adds a manual authorized direct-file download task with per-item URL mappings, size and redirect validation, and safe restart guidance.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/AlleriaLabs/Allertrail/releases/download/v0.2.5.0/Allertrail-Jellyfin-12.zip",
+        "checksum": "df45ed2a56dfedeec396d7716c8dc029",
+        "timestamp": "2026-12-07T22:56:25Z"
+      },
+      {
         "version": "0.2.4.0",
         "changelog": "Verifies YouTube video titles and uploader metadata against the library title; rejects mismatched hosted videos.",
         "targetAbi": "12.0.0.0",
