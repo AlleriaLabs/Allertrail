@@ -7,7 +7,7 @@ using Jellyfin.Data.Enums;
 namespace Allertrail.Services;
 
 /// <summary>
-/// Looks up TMDb-hosted trailer references for library items that do not yet have a local trailer file.
+/// Looks up title-validated TMDb trailer references for library items without a local trailer file.
 /// It never downloads or modifies media files.
 /// </summary>
 public sealed class TrailerDiscoveryService(ILibraryManager libraryManager, TmdbTrailerProvider trailerProvider)
@@ -16,8 +16,7 @@ public sealed class TrailerDiscoveryService(ILibraryManager libraryManager, Tmdb
     private static readonly string[] TrailerExtensions = [".mp4", ".m4v", ".mkv", ".webm"];
 
     public async Task<TrailerDiscoveryResult> DiscoverAsync(
-        PluginConfiguration configuration,
-        CancellationToken cancellationToken)
+        PluginConfiguration configuration, CancellationToken cancellationToken)
     {
         var itemTypes = new List<BaseItemKind>();
         if (configuration.IncludeMovies) itemTypes.Add(BaseItemKind.Movie);
@@ -41,11 +40,8 @@ public sealed class TrailerDiscoveryService(ILibraryManager libraryManager, Tmdb
         foreach (var item in items)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (string.IsNullOrWhiteSpace(item.Path) || HasLocalTrailer(item))
-                continue;
-
-            if (lookups >= MaxLookupsPerScan)
-                break;
+            if (string.IsNullOrWhiteSpace(item.Path) || HasLocalTrailer(item)) continue;
+            if (lookups >= MaxLookupsPerScan) break;
 
             if (!item.ProviderIds.TryGetValue("Tmdb", out var providerId)
                 || !int.TryParse(providerId, out var tmdbId) || tmdbId <= 0)
@@ -58,10 +54,11 @@ public sealed class TrailerDiscoveryService(ILibraryManager libraryManager, Tmdb
             checkedItems++;
             try
             {
+                var title = item.Name ?? string.Empty;
                 var candidates = item is Series
-                    ? await trailerProvider.FindSeriesTrailersAsync(tmdbId, configuration.TmdbApiKey, cancellationToken).ConfigureAwait(false)
+                    ? await trailerProvider.FindSeriesTrailersAsync(tmdbId, title, configuration.TmdbApiKey, cancellationToken).ConfigureAwait(false)
                     : item is MediaBrowser.Controller.Entities.Movies.Movie
-                        ? await trailerProvider.FindMovieTrailersAsync(tmdbId, configuration.TmdbApiKey, cancellationToken).ConfigureAwait(false)
+                        ? await trailerProvider.FindMovieTrailersAsync(tmdbId, title, configuration.TmdbApiKey, cancellationToken).ConfigureAwait(false)
                         : [];
 
                 if (candidates.Count > 0)
@@ -71,7 +68,7 @@ public sealed class TrailerDiscoveryService(ILibraryManager libraryManager, Tmdb
                     discovered.Add(new DiscoveredTrailerEntry
                     {
                         MediaItemId = item.Id.ToString("N"),
-                        MediaTitle = item.Name ?? "Untitled media",
+                        MediaTitle = title.Length == 0 ? "Untitled media" : title,
                         MediaType = item is Series ? "Series" : "Movie",
                         TmdbId = tmdbId,
                         DiscoveredAt = DateTimeOffset.UtcNow,
@@ -79,20 +76,10 @@ public sealed class TrailerDiscoveryService(ILibraryManager libraryManager, Tmdb
                     });
                 }
             }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (HttpRequestException)
-            {
-                // A single unavailable TMDb request must not abort the whole library scan.
-            }
-            catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
-            {
-                // Treat a per-request timeout as a failed lookup and continue.
-            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+            catch (HttpRequestException) { /* Skip a single unavailable TMDb lookup. */ }
+            catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested) { /* Skip request timeout. */ }
 
-            // Keep requests comfortably paced and avoid hammering the public API.
             if (lookups < MaxLookupsPerScan)
                 await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
         }
@@ -103,26 +90,17 @@ public sealed class TrailerDiscoveryService(ILibraryManager libraryManager, Tmdb
     private static bool HasLocalTrailer(BaseItem item)
     {
         var isSeries = item is Series;
-        if (!isSeries && item is not MediaBrowser.Controller.Entities.Movies.Movie)
-            return true;
-
+        if (!isSeries && item is not MediaBrowser.Controller.Entities.Movies.Movie) return true;
         var folder = isSeries ? item.Path : Path.GetDirectoryName(item.Path);
-        if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
-            return false;
-
+        if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) return false;
         var baseName = isSeries
             ? Path.GetFileName(Path.TrimEndingDirectorySeparator(folder))
             : Path.GetFileNameWithoutExtension(item.Path);
-
-        return TrailerExtensions.Any(extension =>
-            File.Exists(Path.Combine(folder, $"{baseName}-trailer{extension}")));
+        return TrailerExtensions.Any(extension => File.Exists(Path.Combine(folder, $"{baseName}-trailer{extension}")));
     }
 }
 
 public sealed record TrailerDiscoveryResult(
-    int ItemsLookedUp,
-    int ItemsMissingTmdbId,
-    int TmdbLookups,
-    int ItemsWithTrailerReferences,
-    int HostedTrailerReferences,
+    int ItemsLookedUp, int ItemsMissingTmdbId, int TmdbLookups,
+    int ItemsWithTrailerReferences, int HostedTrailerReferences,
     IReadOnlyList<DiscoveredTrailerEntry> DiscoveredTrailers);
