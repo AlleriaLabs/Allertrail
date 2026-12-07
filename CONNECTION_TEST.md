@@ -1,1 +1,0 @@
-GitHub write-access verification for Allertrail. This file will be removed after the connection test.
