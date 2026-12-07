@@ -1,13 +1,15 @@
 namespace Allertrail.Services;
 
 /// <summary>
-/// A trailer candidate discovered from a metadata provider.
+/// XML-serializable trailer candidate discovered from a metadata provider.
 /// </summary>
-public sealed record TrailerCandidate(
-    string Name,
-    string Site,
-    string Key,
-    string Url,
-    string? Language,
-    string? Official,
-    int? Size);
+public sealed class TrailerCandidate
+{
+    public string Name { get; set; } = string.Empty;
+    public string Site { get; set; } = string.Empty;
+    public string Key { get; set; } = string.Empty;
+    public string Url { get; set; } = string.Empty;
+    public string? Language { get; set; }
+    public string? Official { get; set; }
+    public int? Size { get; set; }
+}
