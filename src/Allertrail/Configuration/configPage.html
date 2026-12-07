@@ -109,9 +109,11 @@
                 return error.statusText || error.message || (typeof error === 'string' ? error : 'Request failed');
             }
 
-            function withTimeout(promise, label) {
+            function withTimeout(request, label) {
                 return Promise.race([
-                    promise,
+                    Promise.resolve().then(function () {
+                        return typeof request === 'function' ? request() : request;
+                    }),
                     new Promise(function (_, reject) {
                         setTimeout(function () { reject(new Error(label + ' timed out after 15 seconds')); }, 15000);
                     })
@@ -182,7 +184,7 @@
 
             function loadHistory() {
                 return withTimeout(
-                    ApiClient.getPluginConfiguration(AllertrailConfig.pluginUniqueId),
+                    function () { return ApiClient.getPluginConfiguration(AllertrailConfig.pluginUniqueId); },
                     'Loading Allertrail configuration'
                 ).then(function (config) {
                     renderHistory(config);
@@ -191,7 +193,9 @@
             }
 
             function loadTask() {
-                return withTimeout(ApiClient.getJSON(ApiClient.getUrl('ScheduledTasks')), 'Loading Jellyfin scheduled tasks')
+                return withTimeout(function () {
+                    return ApiClient.getJSON(ApiClient.getUrl('ScheduledTasks'));
+                }, 'Loading Jellyfin scheduled tasks')
                     .then(function (tasks) {
                         const task = (tasks || []).find(function (item) {
                             return item.Key === AllertrailConfig.taskKey;
@@ -211,7 +215,9 @@
                 allertrailInitialized = true;
                 setStatus('Loading Allertrail settings and scan history…');
 
-                withTimeout(ApiClient.getPluginConfiguration(AllertrailConfig.pluginUniqueId), 'Loading Allertrail settings')
+                withTimeout(function () {
+                    return ApiClient.getPluginConfiguration(AllertrailConfig.pluginUniqueId);
+                }, 'Loading Allertrail settings')
                     .then(function (config) {
                         document.querySelector('#Enabled').checked = config.Enabled !== false;
                         document.querySelector('#TmdbApiKey').value = config.TmdbApiKey || '';
@@ -246,10 +252,12 @@
                 const button = this;
                 button.disabled = true;
                 setStatus('Sending scan request to Jellyfin…');
-                withTimeout(ApiClient.ajax({
-                    type: 'POST',
-                    url: ApiClient.getUrl('ScheduledTasks/Running/' + encodeURIComponent(allertrailTaskId))
-                }), 'Starting Allertrail scan')
+                withTimeout(function () {
+                    return ApiClient.ajax({
+                        type: 'POST',
+                        url: ApiClient.getUrl('ScheduledTasks/Running/' + encodeURIComponent(allertrailTaskId))
+                    });
+                }, 'Starting Allertrail scan')
                     .then(function () {
                         setStatus('Jellyfin accepted the scan request. Refresh results after the scan finishes.');
                     })
@@ -276,7 +284,9 @@
                 const saveButton = form.querySelector('button[type="submit"]');
                 saveButton.disabled = true;
                 setStatus('Saving Allertrail settings…');
-                withTimeout(ApiClient.getPluginConfiguration(AllertrailConfig.pluginUniqueId), 'Loading settings')
+                withTimeout(function () {
+                    return ApiClient.getPluginConfiguration(AllertrailConfig.pluginUniqueId);
+                }, 'Loading settings')
                     .then(function (config) {
                         config.Enabled = document.querySelector('#Enabled').checked;
                         config.TmdbApiKey = document.querySelector('#TmdbApiKey').value.trim();
@@ -285,7 +295,9 @@
                         config.IncludeSeries = document.querySelector('#IncludeSeries').checked;
                         config.PreferredQuality = document.querySelector('#PreferredQuality').value;
                         config.FallbackQuality = document.querySelector('#FallbackQuality').value;
-                        return withTimeout(ApiClient.updatePluginConfiguration(AllertrailConfig.pluginUniqueId, config), 'Saving settings');
+                        return withTimeout(function () {
+                            return ApiClient.updatePluginConfiguration(AllertrailConfig.pluginUniqueId, config);
+                        }, 'Saving settings');
                     })
                     .then(function (result) {
                         Dashboard.processPluginConfigurationUpdateResult(result);
