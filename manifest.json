@@ -12,8 +12,8 @@
         "changelog": "Initial Jellyfin 12 catalog package. Includes trailer discovery, library scan dashboard, scheduled scan configuration, and scan history.",
         "targetAbi": "12.0.0.0",
         "sourceUrl": "https://github.com/AlleriaLabs/Allertrail/releases/download/v0.1.0.0/Allertrail-Jellyfin-12.zip",
-        "checksum": "",
-        "timestamp": "2026-12-07T07:00:00Z"
+        "checksum": "9a562e006bc8622433d1ff1de79e6ab2",
+        "timestamp": "2026-12-07T08:04:41Z"
       }
     ]
   }
