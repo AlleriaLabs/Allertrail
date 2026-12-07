@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.2.4.0",
+        "changelog": "Verifies YouTube video titles and uploader metadata against the library title; rejects mismatched hosted videos.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/AlleriaLabs/Allertrail/releases/download/v0.2.4.0/Allertrail-Jellyfin-12.zip",
+        "checksum": "8206c6ca854a0deaf3e7546bc11c66dc",
+        "timestamp": "2026-12-07T22:01:19Z"
+      },
+      {
         "version": "0.2.3.0",
         "changelog": "Validates TMDb media titles before accepting trailer links and removes duplicate trailer titles.",
         "targetAbi": "12.0.0.0",
