@@ -29,7 +29,7 @@ release = next((item for item in plugin.get("versions", []) if item.get("version
 if release is None:
     release = {
         "version": version,
-        "changelog": "Simplifies the dashboard inventory into one unified media count.",
+        "changelog": "Fixes dashboard configuration serialization by storing discovered trailer data as JSON text.",
         "targetAbi": "12.0.0.0",
         "sourceUrl": f"https://github.com/AlleriaLabs/Allertrail/releases/download/v{version}/Allertrail-Jellyfin-12.zip",
     }
