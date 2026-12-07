@@ -36,6 +36,7 @@ public sealed class TrailerDiscoveryService(ILibraryManager libraryManager, Tmdb
         var lookups = 0;
         var itemsWithReferences = 0;
         var hostedReferences = 0;
+        var discovered = new List<DiscoveredTrailerEntry>();
 
         foreach (var item in items)
         {
@@ -67,6 +68,13 @@ public sealed class TrailerDiscoveryService(ILibraryManager libraryManager, Tmdb
                 {
                     itemsWithReferences++;
                     hostedReferences += candidates.Count;
+                    discovered.Add(new DiscoveredTrailerEntry(
+                        item.Id.ToString("N"),
+                        item.Name ?? "Untitled media",
+                        item is Series ? "Series" : "Movie",
+                        tmdbId,
+                        DateTimeOffset.UtcNow,
+                        candidates));
                 }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -87,7 +95,7 @@ public sealed class TrailerDiscoveryService(ILibraryManager libraryManager, Tmdb
                 await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
         }
 
-        return new TrailerDiscoveryResult(checkedItems, missingTmdbId, lookups, itemsWithReferences, hostedReferences);
+        return new TrailerDiscoveryResult(checkedItems, missingTmdbId, lookups, itemsWithReferences, hostedReferences, discovered);
     }
 
     private static bool HasLocalTrailer(BaseItem item)
@@ -114,4 +122,5 @@ public sealed record TrailerDiscoveryResult(
     int ItemsMissingTmdbId,
     int TmdbLookups,
     int ItemsWithTrailerReferences,
-    int HostedTrailerReferences);
+    int HostedTrailerReferences,
+    IReadOnlyList<DiscoveredTrailerEntry> DiscoveredTrailers);
