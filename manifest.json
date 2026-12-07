@@ -12,8 +12,8 @@
         "changelog": "Validates TMDb media titles before accepting trailer links and removes duplicate trailer titles.",
         "targetAbi": "12.0.0.0",
         "sourceUrl": "https://github.com/AlleriaLabs/Allertrail/releases/download/v0.2.3.0/Allertrail-Jellyfin-12.zip",
-        "checksum": "4b8937b94d2e7b30f7214b361c2e598c",
-        "timestamp": "2026-12-07T21:41:22Z"
+        "checksum": "f4295f2ff32f009af154bca8ed620426",
+        "timestamp": "2026-12-07T21:49:30Z"
       },
       {
         "version": "0.2.2.0",
