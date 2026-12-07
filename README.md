@@ -15,6 +15,8 @@ Automatically inventory Jellyfin movies and TV series, discover trailer referenc
 - TMDb movie and TV video lookup using each item's stored TMDb provider ID.
 - A capped, paced discovery pass (up to 50 TMDb lookups per scheduled run).
 - Trailer candidate normalization and official-first ranking.
+- YouTube oEmbed title/uploader verification to reject mismatched videos before displaying links.
+- Verified YouTube title and uploader attribution in discovered trailer results.
 - Safe local storage for direct HTTPS video-file URLs.
 - Existing trailer files are never overwritten.
 - Temporary downloads are removed after failures.
@@ -22,7 +24,7 @@ Automatically inventory Jellyfin movies and TV series, discover trailer referenc
 
 ## Important source limitation
 
-TMDb's video endpoint returns hosted video references (for example, YouTube watch URLs), not downloadable MP4 files. Allertrail does not treat a watch page as a media file and does not bypass a hosting provider's restrictions. The current scheduled task discovers and counts hosted references; it does not download them. A future source adapter must supply a direct, authorized video-file URL before the local storage service will accept it.
+TMDb's video endpoint returns hosted video references (for example, YouTube watch URLs), not downloadable MP4 files. Allertrail does not treat a watch page as a media file and does not bypass a hosting provider's restrictions. The scheduled task discovers hosted references. For YouTube, it checks the public oEmbed title and uploader metadata and rejects videos whose title does not match the library item. This is metadata verification only: YouTube does not provide a general download endpoint, and Allertrail does not extract or bypass hosted video streams. The local storage service accepts only direct HTTPS video-file URLs from sources that authorize downloading.
 
 ## Configuration
 

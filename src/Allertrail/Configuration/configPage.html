@@ -41,7 +41,7 @@
                         </table>
                     </div>
                     <h4>Discovered trailer links</h4>
-                    <p class="allertrail-muted">Hosted links are references only. TMDb does not provide verified video resolution or direct downloadable files.</p>
+                    <p class="allertrail-muted">YouTube videos are checked against their published title and uploader. This verifies metadata only; it does not authorize downloading hosted videos.</p>
                     <div class="table-responsive">
                         <table id="AllertrailDiscovered">
                             <thead><tr><th>Media</th><th>Type</th><th>Trailer</th><th>Source</th><th>Official</th><th>Quality</th></tr></thead>
@@ -52,7 +52,7 @@
 
                 <section class="allertrail-panel">
                     <h3>Settings</h3>
-                    <p>TMDb provides hosted trailer references, not direct downloadable video files. This version inventories local trailers and discovers hosted references; it does not download or modify media files.</p>
+                    <p>Allertrail verifies YouTube video titles and uploader metadata to reduce incorrect matches. YouTube hosted videos are not downloaded. Only direct HTTPS video files from sources that authorize downloading can be stored locally.</p>
                     <form id="AllertrailConfigForm">
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
@@ -179,6 +179,7 @@
                         const trailerCell = document.createElement('td');
                         const link = document.createElement('a');
                         link.textContent = candidate.Name || 'Open trailer';
+                        if (candidate.VerifiedVideoTitle) link.title = candidate.VerifiedVideoTitle + (candidate.Uploader ? ' — ' + candidate.Uploader : '');
                         try {
                             const url = new URL(candidate.Url);
                             if (url.protocol === 'https:' && (url.hostname === 'youtube.com' ||
@@ -197,7 +198,7 @@
                         row.appendChild(trailerCell);
 
                         [
-                            candidate.Site || '—',
+                            candidate.Uploader || candidate.Site || '—',
                             String(candidate.Official).toLowerCase() === 'true' ? 'Yes' : 'Not confirmed',
                             'Not provided by TMDb'
                         ].forEach(function (value) {

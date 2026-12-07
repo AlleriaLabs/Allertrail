@@ -4,8 +4,9 @@ using System.Text.Json;
 namespace Allertrail.Services;
 
 /// <summary>
-/// Discovers and ranks TMDb-hosted trailer references.
-/// TMDb returns hosted video references; it does not provide downloadable video files.
+/// Discovers and ranks title-validated TMDb trailer references.
+/// YouTube oEmbed metadata is used to reject mismatched videos and display uploader attribution.
+/// Hosted videos are never downloaded by this provider.
 /// </summary>
 public sealed class TmdbTrailerProvider(HttpClient httpClient)
 {
@@ -37,7 +38,6 @@ public sealed class TmdbTrailerProvider(HttpClient httpClient)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(apiKey);
 
-        // Verify the TMDb ID resolves to the same library title before accepting its videos.
         using var detailsRequest = CreateRequest($"{itemEndpoint}?language=en-US", apiKey);
         using var detailsResponse = await httpClient.SendAsync(
             detailsRequest, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
@@ -67,6 +67,7 @@ public sealed class TmdbTrailerProvider(HttpClient httpClient)
         var candidates = new List<TrailerCandidate>();
         foreach (var item in results.EnumerateArray())
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var site = GetString(item, "site");
             var key = GetString(item, "key");
             var type = GetString(item, "type");
@@ -76,34 +77,85 @@ public sealed class TmdbTrailerProvider(HttpClient httpClient)
                 || IsLowValuePromotion(name))
                 continue;
 
-            var url = site.Equals("YouTube", StringComparison.OrdinalIgnoreCase)
+            var isYoutube = site.Equals("YouTube", StringComparison.OrdinalIgnoreCase);
+            var url = isYoutube
                 ? $"https://www.youtube.com/watch?v={Uri.EscapeDataString(key)}"
                 : site.Equals("Vimeo", StringComparison.OrdinalIgnoreCase)
                     ? $"https://vimeo.com/{Uri.EscapeDataString(key)}"
                     : string.Empty;
             if (url.Length == 0) continue;
 
-            candidates.Add(new TrailerCandidate
+            var candidate = new TrailerCandidate
             {
-                Name = name, Site = site, Key = key, Url = url,
+                Name = name,
+                Site = site,
+                Key = key,
+                Url = url,
                 Language = GetString(item, "iso_639_1"),
                 Official = GetBooleanString(item, "official"),
                 Size = null
-            });
+            };
+
+            if (isYoutube)
+            {
+                var verified = await VerifyYouTubeMetadataAsync(url, expectedTitle, cancellationToken).ConfigureAwait(false);
+                if (verified is null) continue;
+                candidate.VerifiedVideoTitle = verified.Value.Title;
+                candidate.Uploader = verified.Value.Uploader;
+                candidate.MetadataVerified = true;
+            }
+
+            candidates.Add(candidate);
         }
 
-        // Deduplicate both identical hosted IDs and repeated TMDb titles.
         return candidates
             .GroupBy(candidate => NormalizeTitle(candidate.Name), StringComparer.Ordinal)
             .Select(group => group
                 .OrderByDescending(candidate => string.Equals(candidate.Official, "true", StringComparison.OrdinalIgnoreCase))
+                .ThenByDescending(candidate => candidate.MetadataVerified)
                 .ThenByDescending(candidate => TrailerNameScore(candidate.Name))
                 .First())
             .OrderByDescending(candidate => string.Equals(candidate.Official, "true", StringComparison.OrdinalIgnoreCase))
+            .ThenByDescending(candidate => candidate.MetadataVerified)
             .ThenByDescending(candidate => TrailerNameScore(candidate.Name))
             .ThenBy(candidate => candidate.Name, StringComparer.OrdinalIgnoreCase)
             .Take(5)
             .ToArray();
+    }
+
+    private async Task<(string Title, string Uploader)?> VerifyYouTubeMetadataAsync(
+        string videoUrl, string expectedTitle, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(5));
+            var endpoint = $"https://www.youtube.com/oembed?format=json&url={Uri.EscapeDataString(videoUrl)}";
+            using var response = await httpClient.GetAsync(endpoint, timeout.Token).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode) return null;
+
+            await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
+            using var metadata = await JsonDocument.ParseAsync(stream, cancellationToken: timeout.Token).ConfigureAwait(false);
+            var title = GetString(metadata.RootElement, "title");
+            var uploader = GetString(metadata.RootElement, "author_name");
+            if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(uploader)
+                || !IsTitleMatch(expectedTitle, title))
+                return null;
+
+            return (title, uploader);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return null;
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     private HttpRequestMessage CreateRequest(string path, string apiKey)

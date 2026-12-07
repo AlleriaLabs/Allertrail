@@ -29,7 +29,7 @@ release = next((item for item in plugin.get("versions", []) if item.get("version
 if release is None:
     release = {
         "version": version,
-        "changelog": "Validates TMDb media titles before accepting trailer links and removes duplicate trailer titles.",
+        "changelog": "Verifies YouTube video titles and uploader metadata against the library title; rejects mismatched hosted videos.",
         "targetAbi": "12.0.0.0",
         "sourceUrl": f"https://github.com/AlleriaLabs/Allertrail/releases/download/v{version}/Allertrail-Jellyfin-12.zip",
     }
