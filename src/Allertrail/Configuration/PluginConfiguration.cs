@@ -3,7 +3,7 @@ using MediaBrowser.Model.Plugins;
 namespace Allertrail.Configuration;
 
 /// <summary>
-/// Persistent settings for Allertrail.
+/// Persistent settings and recent scan history for Allertrail.
 /// </summary>
 public sealed class PluginConfiguration : BasePluginConfiguration
 {
@@ -15,6 +15,7 @@ public sealed class PluginConfiguration : BasePluginConfiguration
         FallbackQuality = "720p";
         IncludeMovies = true;
         IncludeSeries = true;
+        ScanHistory = [];
     }
 
     public bool Enabled { get; set; }
@@ -24,4 +25,26 @@ public sealed class PluginConfiguration : BasePluginConfiguration
     public string FallbackQuality { get; set; }
     public bool IncludeMovies { get; set; }
     public bool IncludeSeries { get; set; }
+
+    /// <summary>Most recent scan summaries, newest first, capped by the scan task.</summary>
+    public List<TrailerScanHistoryEntry> ScanHistory { get; set; } = [];
+}
+
+/// <summary>
+/// Persisted summary of one Allertrail scan. Does not contain API credentials.
+/// </summary>
+public sealed class TrailerScanHistoryEntry
+{
+    public DateTimeOffset CompletedAt { get; set; }
+    public string Status { get; set; } = "Completed";
+    public int TotalItems { get; set; }
+    public int Movies { get; set; }
+    public int Series { get; set; }
+    public int ItemsWithLocalTrailer { get; set; }
+    public int ItemsMissingLocalTrailer { get; set; }
+    public int TmdbLookups { get; set; }
+    public int ItemsMissingTmdbId { get; set; }
+    public int ItemsWithHostedTrailerReferences { get; set; }
+    public int HostedTrailerReferences { get; set; }
+    public string Note { get; set; } = string.Empty;
 }
