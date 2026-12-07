@@ -18,6 +18,7 @@ public sealed class PluginConfiguration : BasePluginConfiguration
     }
 
     public bool Enabled { get; set; }
+    public string TmdbApiKey { get; set; } = string.Empty;
     public int ScanIntervalHours { get; set; }
     public string PreferredQuality { get; set; }
     public string FallbackQuality { get; set; }
