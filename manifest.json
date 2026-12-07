@@ -12,8 +12,8 @@
         "changelog": "Simplifies the dashboard inventory into one unified media count.",
         "targetAbi": "12.0.0.0",
         "sourceUrl": "https://github.com/AlleriaLabs/Allertrail/releases/download/v0.2.0.0/Allertrail-Jellyfin-12.zip",
-        "checksum": "299f7842e55529ba9623eef0442238df",
-        "timestamp": "2026-12-07T13:59:29Z"
+        "checksum": "5239e9d8db24de64d62a11b9ee04aaa4",
+        "timestamp": "2026-12-07T14:25:15Z"
       },
       {
         "version": "0.1.3.0",
