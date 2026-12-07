@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.1.1.0",
+        "changelog": "Fixes dashboard scan-history loading, adds request timeouts and visible Jellyfin API errors, and improves scheduled-task diagnostics.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/AlleriaLabs/Allertrail/releases/download/v0.1.1.0/Allertrail-Jellyfin-12.zip",
+        "checksum": "",
+        "timestamp": "2026-12-07T08:30:00Z"
+      },
+      {
         "version": "0.1.0.0",
         "changelog": "Initial Jellyfin 12 catalog package. Includes trailer discovery, library scan dashboard, scheduled scan configuration, and scan history.",
         "targetAbi": "12.0.0.0",
