@@ -27,7 +27,13 @@ if plugin is None:
 
 release = next((item for item in plugin.get("versions", []) if item.get("version") == version), None)
 if release is None:
-    raise SystemExit(f"Version {version} was not found in manifest.json")
+    release = {
+        "version": version,
+        "changelog": "Simplifies the dashboard inventory into one unified media count.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": f"https://github.com/AlleriaLabs/Allertrail/releases/download/v{version}/Allertrail-Jellyfin-12.zip",
+    }
+    plugin.setdefault("versions", []).insert(0, release)
 
 release["checksum"] = checksum
 release["timestamp"] = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
