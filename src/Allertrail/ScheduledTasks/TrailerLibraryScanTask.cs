@@ -2,6 +2,7 @@ using System.ComponentModel.Composition;
 using Allertrail.Services;
 using MediaBrowser.Controller.Library;
 using MediaBrowser.Model.Tasks;
+using Microsoft.Extensions.Logging;
 
 namespace Allertrail.ScheduledTasks;
 
