@@ -52,5 +52,7 @@ public sealed class TrailerScanHistoryEntry
     public int ItemsMissingTmdbId { get; set; }
     public int ItemsWithHostedTrailerReferences { get; set; }
     public int HostedTrailerReferences { get; set; }
+    public int AutomaticTrailersDownloaded { get; set; }
+    public int AutomaticDownloadAttempts { get; set; }
     public string Note { get; set; } = string.Empty;
 }
