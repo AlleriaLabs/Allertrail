@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Allertrail</title>
+</head>
+<body>
+    <div id="AllertrailConfigPage" data-role="page" class="page type-interior pluginConfigurationPage"
+         data-require="emby-input,emby-button,emby-checkbox">
+        <div data-role="content">
+            <div class="content-primary">
+                <h2>Allertrail Settings</h2>
+                <p>Configure trailer discovery and library inventory. TMDb provides hosted trailer references; direct authorized video-file sources are required for automatic local downloads.</p>
+                <form id="AllertrailConfigForm">
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="Enabled" type="checkbox" is="emby-checkbox" />
+                            <span>Enable Allertrail</span>
+                        </label>
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="TmdbApiKey">TMDb API Read Access Token</label>
+                        <input id="TmdbApiKey" type="password" is="emby-input" autocomplete="new-password" />
+                        <div class="fieldDescription">Stored in the plugin configuration on your Jellyfin server. Never share this token publicly.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="ScanIntervalHours">Scan interval (hours)</label>
+                        <input id="ScanIntervalHours" type="number" min="1" max="168" is="emby-input" />
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="IncludeMovies" type="checkbox" is="emby-checkbox" />
+                            <span>Include movies</span>
+                        </label>
+                    </div>
+                    <div class="checkboxContainer checkboxContainer-withDescription">
+                        <label class="emby-checkbox-label">
+                            <input id="IncludeSeries" type="checkbox" is="emby-checkbox" />
+                            <span>Include TV series</span>
+                        </label>
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="PreferredQuality">Preferred quality</label>
+                        <select id="PreferredQuality" is="emby-select" class="emby-select-withcolor emby-select">
+                            <option value="1080p">1080p</option>
+                            <option value="720p">720p</option>
+                        </select>
+                    </div>
+                    <div class="inputContainer">
+                        <label class="inputLabel inputLabelUnfocused" for="FallbackQuality">Fallback quality</label>
+                        <select id="FallbackQuality" is="emby-select" class="emby-select-withcolor emby-select">
+                            <option value="720p">720p</option>
+                            <option value="1080p">1080p</option>
+                        </select>
+                    </div>
+                    <button is="emby-button" type="submit" class="raised button-submit block emby-button">
+                        <span>Save</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+        <script type="text/javascript">
+            const AllertrailConfig = {
+                pluginUniqueId: 'c5f4a35a-84d0-4c65-93d8-8f9aab4a1f21'
+            };
+
+            document.querySelector('#AllertrailConfigPage').addEventListener('pageshow', function () {
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(AllertrailConfig.pluginUniqueId).then(function (config) {
+                    document.querySelector('#Enabled').checked = config.Enabled !== false;
+                    document.querySelector('#TmdbApiKey').value = config.TmdbApiKey || '';
+                    document.querySelector('#ScanIntervalHours').value = config.ScanIntervalHours || 24;
+                    document.querySelector('#IncludeMovies').checked = config.IncludeMovies !== false;
+                    document.querySelector('#IncludeSeries').checked = config.IncludeSeries !== false;
+                    document.querySelector('#PreferredQuality').value = config.PreferredQuality || '1080p';
+                    document.querySelector('#FallbackQuality').value = config.FallbackQuality || '720p';
+                    Dashboard.hideLoadingMsg();
+                });
+            });
+
+            document.querySelector('#AllertrailConfigForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(AllertrailConfig.pluginUniqueId).then(function (config) {
+                    config.Enabled = document.querySelector('#Enabled').checked;
+                    config.TmdbApiKey = document.querySelector('#TmdbApiKey').value.trim();
+                    config.ScanIntervalHours = Math.min(168, Math.max(1, parseInt(document.querySelector('#ScanIntervalHours').value, 10) || 24));
+                    config.IncludeMovies = document.querySelector('#IncludeMovies').checked;
+                    config.IncludeSeries = document.querySelector('#IncludeSeries').checked;
+                    config.PreferredQuality = document.querySelector('#PreferredQuality').value;
+                    config.FallbackQuality = document.querySelector('#FallbackQuality').value;
+                    ApiClient.updatePluginConfiguration(AllertrailConfig.pluginUniqueId, config).then(function (result) {
+                        Dashboard.processPluginConfigurationUpdateResult(result);
+                    }).catch(function () {
+                        Dashboard.hideLoadingMsg();
+                        Dashboard.alert('Unable to save Allertrail settings. Check the Jellyfin server log.');
+                    });
+                }).catch(function () {
+                    Dashboard.hideLoadingMsg();
+                    Dashboard.alert('Unable to load Allertrail settings.');
+                });
+                return false;
+            });
+        </script>
+    </div>
+</body>
+</html>
