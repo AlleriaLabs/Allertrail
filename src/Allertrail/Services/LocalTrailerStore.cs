@@ -1,11 +1,12 @@
 namespace Allertrail.Services;
 
 /// <summary>
-/// Stores a verified, directly downloadable trailer file beside a media item.
-/// This deliberately accepts direct media-file URLs only; hosted video pages are not download URLs.
+/// Downloads a direct, administrator-supplied HTTPS video-file URL beside a media item.
+/// Hosted video pages (including YouTube watch URLs) are deliberately rejected.
 /// </summary>
 public sealed class LocalTrailerStore(HttpClient httpClient)
 {
+    private const long MaximumBytes = 2L * 1024 * 1024 * 1024;
     private static readonly string[] AllowedExtensions = [".mp4", ".m4v", ".mkv", ".webm"];
 
     public async Task<string> DownloadAsync(
@@ -18,31 +19,16 @@ public sealed class LocalTrailerStore(HttpClient httpClient)
         ArgumentException.ThrowIfNullOrWhiteSpace(mediaFolder);
         ArgumentException.ThrowIfNullOrWhiteSpace(mediaBaseName);
 
-        if (directMediaUri.Scheme != Uri.UriSchemeHttps)
-        {
-            throw new InvalidOperationException("Trailer sources must use HTTPS.");
-        }
-
-        var extension = Path.GetExtension(directMediaUri.AbsolutePath).ToLowerInvariant();
-        if (!AllowedExtensions.Contains(extension, StringComparer.Ordinal))
-        {
-            throw new InvalidOperationException("The source URL must point directly to a supported video file.");
-        }
-
+        ValidateDirectFileUri(directMediaUri);
         var folder = Path.GetFullPath(mediaFolder);
         if (!Directory.Exists(folder))
-        {
             throw new DirectoryNotFoundException($"Media folder does not exist: {folder}");
-        }
 
         var safeName = string.Concat(mediaBaseName.Select(character =>
             Path.GetInvalidFileNameChars().Contains(character) ? '_' : character));
+        var extension = Path.GetExtension(directMediaUri.AbsolutePath).ToLowerInvariant();
         var destination = Path.Combine(folder, $"{safeName}-trailer{extension}");
-
-        if (File.Exists(destination))
-        {
-            return destination;
-        }
+        if (File.Exists(destination)) return destination;
 
         var temporary = destination + ".download";
         try
@@ -51,26 +37,50 @@ public sealed class LocalTrailerStore(HttpClient httpClient)
                 directMediaUri, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
 
-            if (response.Content.Headers.ContentType?.MediaType?.StartsWith("video/", StringComparison.OrdinalIgnoreCase) != true)
-            {
+            var finalUri = response.RequestMessage?.RequestUri;
+            if (finalUri is null || finalUri.Scheme != Uri.UriSchemeHttps)
+                throw new InvalidDataException("The download redirected away from HTTPS.");
+            ValidateDirectFileUri(finalUri);
+
+            if (response.Content.Headers.ContentType?.MediaType?.StartsWith(
+                    "video/", StringComparison.OrdinalIgnoreCase) != true)
                 throw new InvalidDataException("The source did not return a video content type.");
-            }
 
-            await using (var input = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false))
-            await using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            if (response.Content.Headers.ContentLength is > MaximumBytes)
+                throw new InvalidDataException("The trailer exceeds the 2 GB download limit.");
+
+            await using var input = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+            await using var output = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None);
+            var buffer = new byte[128 * 1024];
+            long total = 0;
+            while (true)
             {
-                await input.CopyToAsync(output, cancellationToken).ConfigureAwait(false);
+                var read = await input.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
+                if (read == 0) break;
+                total += read;
+                if (total > MaximumBytes)
+                    throw new InvalidDataException("The trailer exceeds the 2 GB download limit.");
+                await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
             }
 
+            await output.FlushAsync(cancellationToken).ConfigureAwait(false);
+            output.Close();
             File.Move(temporary, destination, overwrite: false);
             return destination;
         }
         finally
         {
-            if (File.Exists(temporary))
-            {
-                File.Delete(temporary);
-            }
+            if (File.Exists(temporary)) File.Delete(temporary);
         }
+    }
+
+    private static void ValidateDirectFileUri(Uri uri)
+    {
+        if (!uri.IsAbsoluteUri || uri.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(uri.UserInfo))
+            throw new InvalidOperationException("Trailer sources must be absolute HTTPS URLs without embedded credentials.");
+
+        var extension = Path.GetExtension(uri.AbsolutePath).ToLowerInvariant();
+        if (!AllowedExtensions.Contains(extension, StringComparer.Ordinal))
+            throw new InvalidOperationException("The URL must point directly to an MP4, M4V, MKV, or WebM file.");
     }
 }
