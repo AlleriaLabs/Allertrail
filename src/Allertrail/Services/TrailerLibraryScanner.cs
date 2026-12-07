@@ -1,5 +1,6 @@
 using Jellyfin.Data.Enums;
 using MediaBrowser.Controller.Entities;
+using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
 
 namespace Allertrail.Services;
@@ -50,7 +51,12 @@ public sealed class TrailerLibraryScanner(ILibraryManager libraryManager)
                 continue;
             }
 
-            var isSeries = item.GetType().Name.Equals("Series", StringComparison.Ordinal);
+            var isSeries = item is Series;
+            if (!isSeries && item is not MediaBrowser.Controller.Entities.Movies.Movie)
+            {
+                continue;
+            }
+
             if (isSeries)
             {
                 series++;
@@ -60,10 +66,7 @@ public sealed class TrailerLibraryScanner(ILibraryManager libraryManager)
                 movies++;
             }
 
-            var folder = isSeries
-                ? item.Path
-                : Path.GetDirectoryName(item.Path);
-
+            var folder = isSeries ? item.Path : Path.GetDirectoryName(item.Path);
             if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
             {
                 missingTrailer++;
