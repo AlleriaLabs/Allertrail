@@ -57,24 +57,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import hashlib, json
-          from datetime import datetime, timezone
-          from pathlib import Path
-import os
-
-          package = Path("Allertrail-Jellyfin-12.zip").read_bytes()
-          checksum = hashlib.md5(package).hexdigest()
-          manifest_path = Path("manifest.json")
-          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-          version = os.environ["VERSION"]
-          entry = next(plugin for plugin in manifest if plugin["guid"] == "c5f4a35a-84d0-4c65-93d8-8f9aab4a1f21")
-          release = next(item for item in entry["versions"] if item["version"] == version)
-          release["checksum"] = checksum
-          release["timestamp"] = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
-          manifest_path.write_text(json.dumps(manifest, indent=2) + chr(10), encoding="utf-8")
-          print(f"Manifest checksum set to {checksum}")
-          PY
+          python3 scripts/update_manifest.py "$VERSION"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add manifest.json
