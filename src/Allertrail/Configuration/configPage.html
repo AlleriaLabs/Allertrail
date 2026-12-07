@@ -3,70 +3,173 @@
 <head>
     <meta charset="utf-8">
     <title>Allertrail</title>
+    <style>
+        #AllertrailConfigPage .allertrail-panel { margin: 1.5em 0; padding: 1em; border: 1px solid #444; border-radius: 8px; }
+        #AllertrailConfigPage .allertrail-actions { display: flex; flex-wrap: wrap; gap: .75em; margin: 1em 0; }
+        #AllertrailConfigPage .allertrail-muted { opacity: .75; }
+        #AllertrailConfigPage .allertrail-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: .75em; margin-top: 1em; }
+        #AllertrailConfigPage .allertrail-stat { padding: .8em; border-radius: 6px; background: rgba(128,128,128,.12); }
+        #AllertrailConfigPage .allertrail-stat strong { display: block; font-size: 1.4em; }
+        #AllertrailHistory { width: 100%; border-collapse: collapse; }
+        #AllertrailHistory th, #AllertrailHistory td { padding: .65em; border-bottom: 1px solid rgba(128,128,128,.25); text-align: left; }
+    </style>
 </head>
 <body>
     <div id="AllertrailConfigPage" data-role="page" class="page type-interior pluginConfigurationPage"
          data-require="emby-input,emby-button,emby-checkbox">
         <div data-role="content">
             <div class="content-primary">
-                <h2>Allertrail Settings</h2>
-                <p>Configure trailer discovery and library inventory. TMDb provides hosted trailer references; direct authorized video-file sources are required for automatic local downloads.</p>
-                <form id="AllertrailConfigForm">
-                    <div class="checkboxContainer checkboxContainer-withDescription">
-                        <label class="emby-checkbox-label">
-                            <input id="Enabled" type="checkbox" is="emby-checkbox" />
-                            <span>Enable Allertrail</span>
-                        </label>
+                <h2>Allertrail</h2>
+                <section class="allertrail-panel">
+                    <h3>Library scan</h3>
+                    <p class="allertrail-muted">Run a scan now or review the latest results. Scheduled scans use the interval configured below.</p>
+                    <div class="allertrail-actions">
+                        <button id="RunScan" is="emby-button" type="button" class="raised button-submit emby-button">
+                            <span>Run scan now</span>
+                        </button>
+                        <button id="RefreshHistory" is="emby-button" type="button" class="raised emby-button">
+                            <span>Refresh results</span>
+                        </button>
                     </div>
-                    <div class="inputContainer">
-                        <label class="inputLabel inputLabelUnfocused" for="TmdbApiKey">TMDb API Read Access Token</label>
-                        <input id="TmdbApiKey" type="password" is="emby-input" autocomplete="new-password" />
-                        <div class="fieldDescription">Stored in the plugin configuration on your Jellyfin server. Never share this token publicly.</div>
+                    <div id="ScanStatus" role="status" aria-live="polite">Loading scan history…</div>
+                    <div id="LatestStats" class="allertrail-stats"></div>
+                    <h4>Recent scans</h4>
+                    <div class="table-responsive">
+                        <table id="AllertrailHistory">
+                            <thead><tr><th>Completed</th><th>Status</th><th>Library items</th><th>Local trailers</th><th>TMDb references</th></tr></thead>
+                            <tbody id="AllertrailHistoryRows"><tr><td colspan="5">No scan history yet.</td></tr></tbody>
+                        </table>
                     </div>
-                    <div class="inputContainer">
-                        <label class="inputLabel inputLabelUnfocused" for="ScanIntervalHours">Scan interval (hours)</label>
-                        <input id="ScanIntervalHours" type="number" min="1" max="168" is="emby-input" />
-                    </div>
-                    <div class="checkboxContainer checkboxContainer-withDescription">
-                        <label class="emby-checkbox-label">
-                            <input id="IncludeMovies" type="checkbox" is="emby-checkbox" />
-                            <span>Include movies</span>
-                        </label>
-                    </div>
-                    <div class="checkboxContainer checkboxContainer-withDescription">
-                        <label class="emby-checkbox-label">
-                            <input id="IncludeSeries" type="checkbox" is="emby-checkbox" />
-                            <span>Include TV series</span>
-                        </label>
-                    </div>
-                    <div class="inputContainer">
-                        <label class="inputLabel inputLabelUnfocused" for="PreferredQuality">Preferred quality</label>
-                        <select id="PreferredQuality" is="emby-select" class="emby-select-withcolor emby-select">
-                            <option value="1080p">1080p</option>
-                            <option value="720p">720p</option>
-                        </select>
-                    </div>
-                    <div class="inputContainer">
-                        <label class="inputLabel inputLabelUnfocused" for="FallbackQuality">Fallback quality</label>
-                        <select id="FallbackQuality" is="emby-select" class="emby-select-withcolor emby-select">
-                            <option value="720p">720p</option>
-                            <option value="1080p">1080p</option>
-                        </select>
-                    </div>
-                    <button is="emby-button" type="submit" class="raised button-submit block emby-button">
-                        <span>Save</span>
-                    </button>
-                </form>
+                </section>
+
+                <section class="allertrail-panel">
+                    <h3>Settings</h3>
+                    <p>TMDb provides hosted trailer references, not direct downloadable video files. This version inventories local trailers and discovers hosted references; it does not download or modify media files.</p>
+                    <form id="AllertrailConfigForm">
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="Enabled" type="checkbox" is="emby-checkbox" />
+                                <span>Enable Allertrail</span>
+                            </label>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="TmdbApiKey">TMDb API Read Access Token</label>
+                            <input id="TmdbApiKey" type="password" is="emby-input" autocomplete="new-password" />
+                            <div class="fieldDescription">Stored in the plugin configuration on your Jellyfin server. Never share this token publicly.</div>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="ScanIntervalHours">Scan interval (hours)</label>
+                            <input id="ScanIntervalHours" type="number" min="1" max="168" is="emby-input" />
+                        </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="IncludeMovies" type="checkbox" is="emby-checkbox" />
+                                <span>Include movies</span>
+                            </label>
+                        </div>
+                        <div class="checkboxContainer checkboxContainer-withDescription">
+                            <label class="emby-checkbox-label">
+                                <input id="IncludeSeries" type="checkbox" is="emby-checkbox" />
+                                <span>Include TV series</span>
+                            </label>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="PreferredQuality">Preferred quality</label>
+                            <select id="PreferredQuality" is="emby-select" class="emby-select-withcolor emby-select">
+                                <option value="1080p">1080p</option>
+                                <option value="720p">720p</option>
+                            </select>
+                        </div>
+                        <div class="inputContainer">
+                            <label class="inputLabel inputLabelUnfocused" for="FallbackQuality">Fallback quality</label>
+                            <select id="FallbackQuality" is="emby-select" class="emby-select-withcolor emby-select">
+                                <option value="720p">720p</option>
+                                <option value="1080p">1080p</option>
+                            </select>
+                        </div>
+                        <button is="emby-button" type="submit" class="raised button-submit block emby-button">
+                            <span>Save settings</span>
+                        </button>
+                    </form>
+                </section>
             </div>
         </div>
         <script type="text/javascript">
             const AllertrailConfig = {
-                pluginUniqueId: 'c5f4a35a-84d0-4c65-93d8-8f9aab4a1f21'
+                pluginUniqueId: 'c5f4a35a-84d0-4c65-93d8-8f9aab4a1f21',
+                taskKey: 'AllertrailLibraryTrailerScan'
             };
+
+            function formatDate(value) {
+                if (!value) return '—';
+                const date = new Date(value);
+                return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString();
+            }
+
+            function addStat(container, label, value) {
+                const card = document.createElement('div');
+                card.className = 'allertrail-stat';
+                const number = document.createElement('strong');
+                number.textContent = value == null ? '—' : String(value);
+                const caption = document.createElement('span');
+                caption.textContent = label;
+                card.appendChild(number);
+                card.appendChild(caption);
+                container.appendChild(card);
+            }
+
+            function renderHistory(config) {
+                const history = Array.isArray(config.ScanHistory) ? config.ScanHistory : [];
+                const stats = document.querySelector('#LatestStats');
+                const rows = document.querySelector('#AllertrailHistoryRows');
+                stats.replaceChildren();
+                rows.replaceChildren();
+
+                if (!history.length) {
+                    document.querySelector('#ScanStatus').textContent = 'No scan has completed yet. Select “Run scan now” to begin.';
+                    rows.innerHTML = '<tr><td colspan="5">No scan history yet.</td></tr>';
+                    return;
+                }
+
+                const latest = history[0];
+                document.querySelector('#ScanStatus').textContent =
+                    'Last scan: ' + formatDate(latest.CompletedAt) + ' — ' + (latest.Status || 'Unknown') +
+                    (latest.Note ? ' · ' + latest.Note : '');
+                addStat(stats, 'Library items', latest.TotalItems);
+                addStat(stats, 'Movies', latest.Movies);
+                addStat(stats, 'TV series', latest.Series);
+                addStat(stats, 'With local trailers', latest.ItemsWithLocalTrailer);
+                addStat(stats, 'Missing local trailers', latest.ItemsMissingLocalTrailer);
+                addStat(stats, 'TMDb references found', latest.HostedTrailerReferences);
+
+                history.forEach(function (entry) {
+                    const row = document.createElement('tr');
+                    [
+                        formatDate(entry.CompletedAt),
+                        entry.Status || 'Unknown',
+                        String(entry.TotalItems || 0),
+                        String(entry.ItemsWithLocalTrailer || 0) + ' / ' + String(entry.ItemsMissingLocalTrailer || 0) + ' missing',
+                        String(entry.HostedTrailerReferences || 0)
+                    ].forEach(function (value) {
+                        const cell = document.createElement('td');
+                        cell.textContent = value;
+                        row.appendChild(cell);
+                    });
+                    rows.appendChild(row);
+                });
+            }
+
+            function refreshHistory() {
+                return ApiClient.getPluginConfiguration(AllertrailConfig.pluginUniqueId).then(renderHistory);
+            }
 
             document.querySelector('#AllertrailConfigPage').addEventListener('pageshow', function () {
                 Dashboard.showLoadingMsg();
-                ApiClient.getPluginConfiguration(AllertrailConfig.pluginUniqueId).then(function (config) {
+                Promise.all([
+                    ApiClient.getPluginConfiguration(AllertrailConfig.pluginUniqueId),
+                    ApiClient.getJSON(ApiClient.getUrl('ScheduledTasks'))
+                ]).then(function (values) {
+                    const config = values[0];
                     document.querySelector('#Enabled').checked = config.Enabled !== false;
                     document.querySelector('#TmdbApiKey').value = config.TmdbApiKey || '';
                     document.querySelector('#ScanIntervalHours').value = config.ScanIntervalHours || 24;
@@ -74,6 +177,48 @@
                     document.querySelector('#IncludeSeries').checked = config.IncludeSeries !== false;
                     document.querySelector('#PreferredQuality').value = config.PreferredQuality || '1080p';
                     document.querySelector('#FallbackQuality').value = config.FallbackQuality || '720p';
+                    renderHistory(config);
+                    const task = (values[1] || []).find(function (item) {
+                        return item.Key === AllertrailConfig.taskKey;
+                    });
+                    document.querySelector('#RunScan').disabled = !task;
+                    document.querySelector('#RunScan').dataset.taskId = task ? task.Id : '';
+                    if (!task) {
+                        document.querySelector('#ScanStatus').textContent += ' The scheduled task is not registered by Jellyfin yet.';
+                    }
+                    Dashboard.hideLoadingMsg();
+                }).catch(function () {
+                    Dashboard.hideLoadingMsg();
+                    document.querySelector('#ScanStatus').textContent = 'Unable to load Allertrail status. Check the Jellyfin server log and confirm the plugin is loaded.';
+                });
+            });
+
+            document.querySelector('#RunScan').addEventListener('click', function () {
+                const taskId = this.dataset.taskId;
+                if (!taskId) {
+                    Dashboard.alert('The Allertrail scan task is not registered. Check the Jellyfin server log.');
+                    return;
+                }
+                this.disabled = true;
+                document.querySelector('#ScanStatus').textContent = 'Starting library scan…';
+                ApiClient.ajax({
+                    type: 'POST',
+                    url: ApiClient.getUrl('ScheduledTasks/Running/' + encodeURIComponent(taskId))
+                }).then(function () {
+                    document.querySelector('#ScanStatus').textContent = 'Scan started. Use “Refresh results” after it finishes to view the report.';
+                }).catch(function () {
+                    document.querySelector('#ScanStatus').textContent = 'Unable to start the scan. Check the Jellyfin server log.';
+                    Dashboard.alert('Unable to start the Allertrail scan.');
+                }).finally(function () {
+                    document.querySelector('#RunScan').disabled = false;
+                });
+            });
+
+            document.querySelector('#RefreshHistory').addEventListener('click', function () {
+                Dashboard.showLoadingMsg();
+                refreshHistory().catch(function () {
+                    Dashboard.alert('Unable to refresh Allertrail scan history.');
+                }).finally(function () {
                     Dashboard.hideLoadingMsg();
                 });
             });
