@@ -31,7 +31,7 @@
                             <span>Refresh results</span>
                         </button>
                     </div>
-                    <div id="ScanStatus" role="status" aria-live="polite">Loading scan history…</div>
+                    <div id="ScanStatus" role="status" aria-live="polite">Starting Allertrail dashboard…</div>
                     <div id="LatestStats" class="allertrail-stats"></div>
                     <h4>Recent scans</h4>
                     <div class="table-responsive">
@@ -95,6 +95,7 @@
             </div>
         </div>
         <script type="text/javascript">
+            (function () {
             const AllertrailConfig = {
                 pluginUniqueId: 'c5f4a35a-84d0-4c65-93d8-8f9aab4a1f21',
                 taskKey: 'AllertrailLibraryTrailerScan'
@@ -297,6 +298,7 @@
                     .finally(function () { saveButton.disabled = false; });
                 return false;
             });
+            })();
         </script>
     </div>
 </body>
