@@ -1,0 +1,82 @@
+name: Publish Allertrail Jellyfin catalog package
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore and build
+        run: |
+          dotnet restore src/Allertrail/Allertrail.csproj
+          dotnet build src/Allertrail/Allertrail.csproj --configuration Release --no-restore
+
+      - name: Package plugin
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(dotnet msbuild src/Allertrail/Allertrail.csproj -getProperty:Version)"
+          mkdir -p package/Allertrail
+          cp src/Allertrail/bin/Release/net10.0/Jellyfin.Plugin.Allertrail.dll package/Allertrail/
+          cat > package/Allertrail/meta.json <<EOF
+          {
+            "guid": "c5f4a35a-84d0-4c65-93d8-8f9aab4a1f21",
+            "name": "Allertrail",
+            "version": "$VERSION",
+            "targetAbi": "12.0.0.0",
+            "status": "Active",
+            "autoUpdate": false,
+            "assemblies": ["Jellyfin.Plugin.Allertrail.dll"]
+          }
+          EOF
+          (cd package && zip -qr ../Allertrail-Jellyfin-12.zip Allertrail)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Calculate checksum and update manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/update_manifest.py "$VERSION"
+          md5sum Allertrail-Jellyfin-12.zip
+          python3 -m json.tool manifest.json >/dev/null
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add manifest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update Allertrail catalog checksum [skip ci]"
+            git push
+          fi
+
+      - name: Upload package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Allertrail-Jellyfin-12-Catalog-Package
+          path: Allertrail-Jellyfin-12.zip
+          if-no-files-found: error
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.package.outputs.version }}
+          name: Allertrail v${{ steps.package.outputs.version }}
+          target_commitish: main
+          files: Allertrail-Jellyfin-12.zip
+          generate_release_notes: true
+          make_latest: true
