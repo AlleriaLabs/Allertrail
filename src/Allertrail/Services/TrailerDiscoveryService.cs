@@ -23,7 +23,7 @@ public sealed class TrailerDiscoveryService(ILibraryManager libraryManager, Tmdb
         if (configuration.IncludeMovies) itemTypes.Add(BaseItemKind.Movie);
         if (configuration.IncludeSeries) itemTypes.Add(BaseItemKind.Series);
         if (itemTypes.Count == 0 || string.IsNullOrWhiteSpace(configuration.TmdbApiKey))
-            return new TrailerDiscoveryResult(0, 0, 0, 0, 0);
+            return new TrailerDiscoveryResult(0, 0, 0, 0, 0, []);
 
         var items = libraryManager.GetItemList(new InternalItemsQuery
         {
