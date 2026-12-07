@@ -55,6 +55,7 @@
 
                 <section class="allertrail-panel">
                     <h3>Settings</h3>
+                    <p class="allertrail-muted">Plugin updates are loaded by Jellyfin at server startup. Installing an update does not safely hot-reload the plugin. Wait until viewers finish before restarting Jellyfin; Allertrail will not restart the server automatically.</p>
                     <p>Allertrail verifies YouTube metadata but does not download hosted YouTube/Vimeo videos. To download, provide direct HTTPS video-file URLs from sources that explicitly authorize downloading. Supported formats: MP4, M4V, MKV and WebM. Maximum file size: 2 GB.</p>
                     <div class="inputContainer">
                         <label class="inputLabel inputLabelUnfocused" for="AuthorizedTrailerUrlsJson">Authorized direct trailer URLs (JSON)</label>
@@ -177,7 +178,7 @@
                         count++;
                         const row = document.createElement('tr');
                         const values = [
-                            entry.MediaTitle || 'Untitled media',
+                            (entry.MediaTitle || 'Untitled media') + ' · ID: ' + (entry.MediaItemId || 'unknown'),
                             entry.MediaType || 'Media'
                         ];
                         values.forEach(function (value) {
