@@ -153,7 +153,13 @@
             function renderDiscovered(config) {
                 const rows = document.querySelector('#AllertrailDiscoveredRows');
                 rows.replaceChildren();
-                const entries = Array.isArray(config.DiscoveredTrailers) ? config.DiscoveredTrailers : [];
+                let entries = [];
+                try {
+                    entries = config.DiscoveredTrailersJson ? JSON.parse(config.DiscoveredTrailersJson) : [];
+                    if (!Array.isArray(entries)) entries = [];
+                } catch (error) {
+                    console.error('Could not parse Allertrail discovered trailer data:', error);
+                }
                 let count = 0;
 
                 entries.forEach(function (entry) {
