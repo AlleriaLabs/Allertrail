@@ -40,6 +40,14 @@
                             <tbody id="AllertrailHistoryRows"><tr><td colspan="5">No scan history yet.</td></tr></tbody>
                         </table>
                     </div>
+                    <h4>Discovered trailer links</h4>
+                    <p class="allertrail-muted">Hosted links are references only. TMDb does not provide verified video resolution or direct downloadable files.</p>
+                    <div class="table-responsive">
+                        <table id="AllertrailDiscovered">
+                            <thead><tr><th>Media</th><th>Type</th><th>Trailer</th><th>Source</th><th>Official</th><th>Quality</th></tr></thead>
+                            <tbody id="AllertrailDiscoveredRows"><tr><td colspan="6">No trailer references discovered yet.</td></tr></tbody>
+                        </table>
+                    </div>
                 </section>
 
                 <section class="allertrail-panel">
@@ -142,7 +150,71 @@
                 container.appendChild(card);
             }
 
+            function renderDiscovered(config) {
+                const rows = document.querySelector('#AllertrailDiscoveredRows');
+                rows.replaceChildren();
+                const entries = Array.isArray(config.DiscoveredTrailers) ? config.DiscoveredTrailers : [];
+                let count = 0;
+
+                entries.forEach(function (entry) {
+                    (Array.isArray(entry.Candidates) ? entry.Candidates : []).forEach(function (candidate) {
+                        count++;
+                        const row = document.createElement('tr');
+                        const values = [
+                            entry.MediaTitle || 'Untitled media',
+                            entry.MediaType || 'Media'
+                        ];
+                        values.forEach(function (value) {
+                            const cell = document.createElement('td');
+                            cell.textContent = value;
+                            row.appendChild(cell);
+                        });
+
+                        const trailerCell = document.createElement('td');
+                        const link = document.createElement('a');
+                        link.textContent = candidate.Name || 'Open trailer';
+                        try {
+                            const url = new URL(candidate.Url);
+                            if (url.protocol === 'https:' && (url.hostname === 'youtube.com' ||
+                                url.hostname === 'www.youtube.com' || url.hostname === 'youtu.be' ||
+                                url.hostname === 'vimeo.com' || url.hostname === 'www.vimeo.com')) {
+                                link.href = url.href;
+                                link.target = '_blank';
+                                link.rel = 'noopener noreferrer';
+                            } else {
+                                link.textContent = 'Invalid hosted link';
+                            }
+                        } catch (_) {
+                            link.textContent = 'Invalid hosted link';
+                        }
+                        trailerCell.appendChild(link);
+                        row.appendChild(trailerCell);
+
+                        [
+                            candidate.Site || '—',
+                            String(candidate.Official).toLowerCase() === 'true' ? 'Yes' : 'Not confirmed',
+                            'Not provided by TMDb'
+                        ].forEach(function (value) {
+                            const cell = document.createElement('td');
+                            cell.textContent = value;
+                            row.appendChild(cell);
+                        });
+                        rows.appendChild(row);
+                    });
+                });
+
+                if (!count) {
+                    const row = document.createElement('tr');
+                    const cell = document.createElement('td');
+                    cell.colSpan = 6;
+                    cell.textContent = 'No trailer references discovered yet. Add your TMDb token and run a scan.';
+                    row.appendChild(cell);
+                    rows.appendChild(row);
+                }
+            }
+
             function renderHistory(config) {
+                renderDiscovered(config);
                 const history = Array.isArray(config.ScanHistory) ? config.ScanHistory : [];
                 const stats = document.querySelector('#LatestStats');
                 const rows = document.querySelector('#AllertrailHistoryRows');
