@@ -68,13 +68,15 @@ public sealed class TrailerDiscoveryService(ILibraryManager libraryManager, Tmdb
                 {
                     itemsWithReferences++;
                     hostedReferences += candidates.Count;
-                    discovered.Add(new DiscoveredTrailerEntry(
-                        item.Id.ToString("N"),
-                        item.Name ?? "Untitled media",
-                        item is Series ? "Series" : "Movie",
-                        tmdbId,
-                        DateTimeOffset.UtcNow,
-                        candidates));
+                    discovered.Add(new DiscoveredTrailerEntry
+                    {
+                        MediaItemId = item.Id.ToString("N"),
+                        MediaTitle = item.Name ?? "Untitled media",
+                        MediaType = item is Series ? "Series" : "Movie",
+                        TmdbId = tmdbId,
+                        DiscoveredAt = DateTimeOffset.UtcNow,
+                        Candidates = candidates.ToList()
+                    });
                 }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
