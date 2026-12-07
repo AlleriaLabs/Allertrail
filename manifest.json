@@ -12,8 +12,8 @@
         "changelog": "Filters low-value promotional results, deduplicates hosted links, and prioritizes official trailers. Hosted links remain references; no YouTube/Vimeo downloads are performed.",
         "targetAbi": "12.0.0.0",
         "sourceUrl": "https://github.com/AlleriaLabs/Allertrail/releases/download/v0.2.2.0/Allertrail-Jellyfin-12.zip",
-        "checksum": "",
-        "timestamp": "2026-12-07T14:39:51.332Z"
+        "checksum": "25095be076fd88b80267891d168201a9",
+        "timestamp": "2026-12-07T14:40:11Z"
       },
       {
         "version": "0.2.1.0",
