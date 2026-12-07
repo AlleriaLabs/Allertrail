@@ -13,9 +13,13 @@ public sealed class OpenLicenseTrailerProvider(HttpClient httpClient)
     {
         "https://creativecommons.org/publicdomain/zero/1.0/",
         "https://creativecommons.org/licenses/by/4.0/",
+        "http://creativecommons.org/licenses/by/4.0/",
         "https://creativecommons.org/licenses/by/3.0/",
+        "http://creativecommons.org/licenses/by/3.0/",
         "https://creativecommons.org/licenses/by-sa/4.0/",
+        "http://creativecommons.org/licenses/by-sa/4.0/",
         "https://creativecommons.org/licenses/by-sa/3.0/",
+        "http://creativecommons.org/licenses/by-sa/3.0/",
         "http://creativecommons.org/publicdomain/mark/1.0/"
     };
 
