@@ -71,12 +71,12 @@ public sealed class TmdbTrailerProvider(HttpClient httpClient)
                 key,
                 url,
                 GetString(item, "iso_639_1"),
-                GetString(item, "official"),
+                GetBooleanString(item, "official"),
                 null));
         }
 
         return candidates
-            .OrderByDescending(candidate => candidate.Name.Contains("official", StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(candidate => string.Equals(candidate.Official, "true", StringComparison.OrdinalIgnoreCase))
             .ThenByDescending(candidate => candidate.Name.Contains("1080", StringComparison.OrdinalIgnoreCase))
             .ToArray();
     }
@@ -84,5 +84,10 @@ public sealed class TmdbTrailerProvider(HttpClient httpClient)
     private static string? GetString(JsonElement element, string property)
         => element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String
             ? value.GetString()
+            : null;
+
+    private static string? GetBooleanString(JsonElement element, string property)
+        => element.TryGetProperty(property, out var value) && value.ValueKind is JsonValueKind.True or JsonValueKind.False
+            ? value.GetBoolean().ToString().ToLowerInvariant()
             : null;
 }
