@@ -65,14 +65,16 @@ public sealed class TmdbTrailerProvider(HttpClient httpClient)
                 continue;
             }
 
-            candidates.Add(new TrailerCandidate(
-                GetString(item, "name") ?? "Trailer",
-                site,
-                key,
-                url,
-                GetString(item, "iso_639_1"),
-                GetBooleanString(item, "official"),
-                null));
+            candidates.Add(new TrailerCandidate
+            {
+                Name = GetString(item, "name") ?? "Trailer",
+                Site = site,
+                Key = key,
+                Url = url,
+                Language = GetString(item, "iso_639_1"),
+                Official = GetBooleanString(item, "official"),
+                Size = null
+            });
         }
 
         return candidates
