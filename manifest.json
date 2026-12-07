@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.1.2.0",
+        "changelog": "Fixes dashboard API request handling so synchronous Jellyfin API errors are caught and shown instead of leaving the page loading.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/AlleriaLabs/Allertrail/releases/download/v0.1.2.0/Allertrail-Jellyfin-12.zip",
+        "checksum": "00000000000000000000000000000000",
+        "timestamp": "2026-12-07T00:00:00Z"
+      },
+      {
         "version": "0.1.1.0",
         "changelog": "Fixes dashboard scan-history loading, adds request timeouts and visible Jellyfin API errors, and improves scheduled-task diagnostics.",
         "targetAbi": "12.0.0.0",
