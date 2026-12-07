@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: allertrail-catalog-publish
+  cancel-in-progress: false
+
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -46,6 +50,7 @@ jobs:
           }
           EOF
           (cd package && zip -qr ../Allertrail-Jellyfin-12.zip Allertrail)
+          md5sum Allertrail-Jellyfin-12.zip | awk '{print $1}' > Allertrail-Jellyfin-12.zip.md5
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
@@ -68,7 +73,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Allertrail-Jellyfin-12-Catalog-Package
-          path: Allertrail-Jellyfin-12.zip
+          path: |
+            Allertrail-Jellyfin-12.zip
+            Allertrail-Jellyfin-12.zip.md5
           if-no-files-found: error
 
       - name: Publish release
@@ -77,6 +84,8 @@ jobs:
           tag_name: v${{ steps.package.outputs.version }}
           name: Allertrail v${{ steps.package.outputs.version }}
           target_commitish: main
-          files: Allertrail-Jellyfin-12.zip
+          files: |
+            Allertrail-Jellyfin-12.zip
+            Allertrail-Jellyfin-12.zip.md5
           generate_release_notes: true
           make_latest: true
