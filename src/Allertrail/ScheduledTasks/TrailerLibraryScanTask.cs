@@ -57,7 +57,7 @@ public sealed class TrailerLibraryScanTask(
 
             if (string.IsNullOrWhiteSpace(configuration.TmdbApiKey))
             {
-                configuration.DiscoveredTrailers = [];
+                configuration.DiscoveredTrailersJson = "[]";
                 entry.Note = "TMDb discovery skipped: add a TMDb API Read Access Token in Allertrail settings.";
                 logger.LogWarning("TMDb discovery skipped: configure a TMDb API Read Access Token in the Allertrail settings.");
                 progress.Report(100);
@@ -72,10 +72,7 @@ public sealed class TrailerLibraryScanTask(
             entry.ItemsMissingTmdbId = result.ItemsMissingTmdbId;
             entry.ItemsWithHostedTrailerReferences = result.ItemsWithTrailerReferences;
             entry.HostedTrailerReferences = result.HostedTrailerReferences;
-            configuration.DiscoveredTrailers = result.DiscoveredTrailers
-                .OrderByDescending(item => item.DiscoveredAt)
-                .Take(500)
-                .ToList();
+            configuration.DiscoveredTrailersJson = System.Text.Json.JsonSerializer.Serialize(result.DiscoveredTrailers.OrderByDescending(item => item.DiscoveredAt).Take(500).ToList());
             entry.Note = "TMDb returns hosted trailer links. No hosted videos were downloaded or copied.";
             progress.Report(100);
 
