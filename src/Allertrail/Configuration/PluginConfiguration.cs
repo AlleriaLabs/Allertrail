@@ -28,6 +28,9 @@ public sealed class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Most recent scan summaries, newest first, capped by the scan task.</summary>
     public List<TrailerScanHistoryEntry> ScanHistory { get; set; } = [];
+
+    /// <summary>Latest discovered hosted trailer references, newest scan first.</summary>
+    public List<DiscoveredTrailerEntry> DiscoveredTrailers { get; set; } = [];
 }
 
 /// <summary>
