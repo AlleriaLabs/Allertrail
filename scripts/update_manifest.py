@@ -29,7 +29,7 @@ release = next((item for item in plugin.get("versions", []) if item.get("version
 if release is None:
     release = {
         "version": version,
-        "changelog": "Fixes rotating batches across all missing titles and adds per-item provider diagnostics to scan history.",
+        "changelog": "Adds HD-Trailers.net direct-file movie downloads with quality preference and retains Internet Archive open-license fallback.",
         "targetAbi": "12.0.0.0",
         "sourceUrl": f"https://github.com/AlleriaLabs/Allertrail/releases/download/v{version}/Allertrail-Jellyfin-12.zip",
     }
