@@ -11,8 +11,8 @@ using Microsoft.Extensions.Logging;
 namespace Allertrail.ScheduledTasks;
 
 /// <summary>
-/// Inventories the Jellyfin library, discovers hosted references, and automatically
-/// downloads matching trailers only from records carrying an approved open license.
+/// Inventories the Jellyfin library, discovers hosted references, and rotates
+/// automatic open-license trailer checks across all missing library items.
 /// </summary>
 [Export(typeof(IScheduledTask))]
 public sealed class TrailerLibraryScanTask(
@@ -20,12 +20,12 @@ public sealed class TrailerLibraryScanTask(
     ILogger<TrailerLibraryScanTask> logger) : IScheduledTask
 {
     private const int HistoryLimit = 20;
-    private const int MaximumAutomaticDownloadsPerScan = 10;
+    private const int MaximumAutomaticChecksPerScan = 10;
     private static readonly string[] TrailerExtensions = [".mp4", ".m4v", ".mkv", ".webm"];
 
     public string Name => "Allertrail library trailer scan";
     public string Key => "AllertrailLibraryTrailerScan";
-    public string Description => "Scans movies and series, then automatically downloads matching trailers from approved open-license sources.";
+    public string Description => "Scans movies and series, then checks the next batch of missing items for eligible open-license trailer files.";
     public string Category => "Allertrail";
 
     public async Task ExecuteAsync(IProgress<double> progress, CancellationToken cancellationToken)
@@ -52,7 +52,6 @@ public sealed class TrailerLibraryScanTask(
             entry.ItemsMissingLocalTrailer = inventory.ItemsMissingTrailer;
 
             using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(45) };
-
             if (!string.IsNullOrWhiteSpace(configuration.TmdbApiKey))
             {
                 var tmdbProvider = new TmdbTrailerProvider(httpClient);
@@ -71,7 +70,7 @@ public sealed class TrailerLibraryScanTask(
             else
             {
                 configuration.DiscoveredTrailersJson = "[]";
-                entry.Note = "TMDb link discovery skipped because no API token is configured. Open-license automatic download still runs.";
+                entry.Note = "TMDb link discovery skipped because no API token is configured.";
             }
 
             progress.Report(45);
@@ -87,66 +86,88 @@ public sealed class TrailerLibraryScanTask(
                     IncludeItemTypes = itemTypes.ToArray()
                 });
 
+            var candidates = items
+                .Where(item => item is Series || item is MediaBrowser.Controller.Entities.Movies.Movie)
+                .Where(item => !string.IsNullOrWhiteSpace(item.Path))
+                .Where(item => !HasLocalTrailer(item))
+                .OrderBy(item => item.Id.ToString("N"), StringComparer.Ordinal)
+                .ToArray();
+
+            var cursor = configuration.AutomaticDownloadCursor ?? string.Empty;
+            var startIndex = Array.FindIndex(candidates,
+                item => string.CompareOrdinal(item.Id.ToString("N"), cursor) > 0);
+            if (startIndex < 0) startIndex = 0;
+
             var openLicenseProvider = new OpenLicenseTrailerProvider(httpClient);
             var trailerStore = new LocalTrailerStore(httpClient);
             var downloaded = 0;
             var attempted = 0;
-            var processed = 0;
-            foreach (var item in items)
+            var outcomes = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+            while (attempted < MaximumAutomaticChecksPerScan && attempted < candidates.Length)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                processed++;
-                if (attempted >= MaximumAutomaticDownloadsPerScan) break;
-                if (string.IsNullOrWhiteSpace(item.Path)) continue;
-
-                var isSeries = item is Series;
-                if (!isSeries && item is not MediaBrowser.Controller.Entities.Movies.Movie) continue;
-                var folder = isSeries ? item.Path : Path.GetDirectoryName(item.Path);
-                if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder)) continue;
-
-                var baseName = isSeries
-                    ? Path.GetFileName(Path.TrimEndingDirectorySeparator(folder))
-                    : Path.GetFileNameWithoutExtension(item.Path);
-                if (TrailerExtensions.Any(extension => File.Exists(Path.Combine(folder, $"{baseName}-trailer{extension}"))))
-                    continue;
+                var item = candidates[(startIndex + attempted) % candidates.Length];
+                attempted++;
+                configuration.AutomaticDownloadCursor = item.Id.ToString("N");
 
                 try
                 {
-                    attempted++;
-                    var match = await openLicenseProvider.FindAsync(item.Name ?? string.Empty, item.ProductionYear, cancellationToken)
-                        .ConfigureAwait(false);
-                    if (match is null) continue;
+                    var isSeries = item is Series;
+                    var folder = isSeries ? item.Path : Path.GetDirectoryName(item.Path);
+                    if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
+                    {
+                        Increment(outcomes, "MediaFolderUnavailable");
+                        continue;
+                    }
 
-                    var downloadedPath = await trailerStore.DownloadAsync(new Uri(match.Url), folder, baseName, cancellationToken)
-                        .ConfigureAwait(false);
+                    var baseName = isSeries
+                        ? Path.GetFileName(Path.TrimEndingDirectorySeparator(folder))
+                        : Path.GetFileNameWithoutExtension(item.Path);
+                    var search = await openLicenseProvider.FindAsync(
+                        item.Name ?? string.Empty, item.ProductionYear, cancellationToken).ConfigureAwait(false);
+                    Increment(outcomes, search.Status);
+                    if (search.Trailer is null) continue;
+
+                    var downloadedPath = await trailerStore.DownloadAsync(
+                        new Uri(search.Trailer.Url), folder, baseName, cancellationToken).ConfigureAwait(false);
                     downloaded++;
                     logger.LogInformation(
                         "Allertrail automatically downloaded open-license trailer for {Title} ({Year}) from Internet Archive. License: {License}; path: {Path}",
-                        item.Name, item.ProductionYear, match.License, downloadedPath);
+                        item.Name, item.ProductionYear, search.Trailer.License, downloadedPath);
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
                 catch (Exception exception)
                 {
-                    logger.LogWarning(exception, "Allertrail automatic trailer download failed for {Title}.", item.Name);
+                    Increment(outcomes, "DownloadOrProviderError");
+                    logger.LogWarning(exception, "Allertrail automatic trailer check failed for {Title}.", item.Name);
                 }
 
-                progress.Report(45 + 55d * processed / Math.Max(items.Count, 1));
+                progress.Report(45 + 55d * attempted / Math.Max(Math.Min(candidates.Length, MaximumAutomaticChecksPerScan), 1));
             }
 
             entry.AutomaticTrailersDownloaded = downloaded;
             entry.AutomaticDownloadAttempts = attempted;
+            entry.AutomaticDownloadDiagnostics = string.Join(", ", outcomes
+                .OrderBy(pair => pair.Key, StringComparer.Ordinal)
+                .Select(pair => $"{pair.Key}: {pair.Value}"));
             entry.ItemsWithLocalTrailer += downloaded;
             entry.ItemsMissingLocalTrailer = Math.Max(0, entry.ItemsMissingLocalTrailer - downloaded);
+
+            var nextBatch = candidates.Length == 0
+                ? "No missing media items were eligible for checking."
+                : $"Checked {attempted} of {candidates.Length} eligible missing items; the next scan resumes after the last checked title.";
             entry.Note = string.Join(" ", new[]
             {
                 entry.Note,
-                $"Automatic open-license trailer downloads: {downloaded} saved; {attempted} items checked this run (maximum {MaximumAutomaticDownloadsPerScan}).",
-                "Only exact-title Internet Archive records with an approved Creative Commons or public-domain license and a direct trailer video file are eligible."
+                $"Automatic trailer checks: {downloaded} saved; {attempted} checked; {candidates.Length} missing items eligible; batch limit {MaximumAutomaticChecksPerScan}.",
+                nextBatch,
+                $"Results: {entry.AutomaticDownloadDiagnostics}."
             }.Where(value => !string.IsNullOrWhiteSpace(value)));
 
             logger.LogInformation(
-                "Allertrail automatic download pass completed. Downloaded: {Downloaded}; checked: {Checked}; limit: {Limit}.",
-                downloaded, attempted, MaximumAutomaticDownloadsPerScan);
+                "Allertrail automatic pass completed. Downloaded {Downloaded}; checked {Checked}/{Eligible}; cursor {Cursor}; outcomes {Outcomes}.",
+                downloaded, attempted, candidates.Length, configuration.AutomaticDownloadCursor, entry.AutomaticDownloadDiagnostics);
             progress.Report(100);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -167,6 +188,20 @@ public sealed class TrailerLibraryScanTask(
             SaveHistory(plugin, entry);
         }
     }
+
+    private static bool HasLocalTrailer(BaseItem item)
+    {
+        var isSeries = item is Series;
+        var folder = isSeries ? item.Path : Path.GetDirectoryName(item.Path);
+        if (string.IsNullOrWhiteSpace(folder)) return false;
+        var baseName = isSeries
+            ? Path.GetFileName(Path.TrimEndingDirectorySeparator(folder))
+            : Path.GetFileNameWithoutExtension(item.Path);
+        return TrailerExtensions.Any(extension => File.Exists(Path.Combine(folder, $"{baseName}-trailer{extension}")));
+    }
+
+    private static void Increment(Dictionary<string, int> outcomes, string status)
+        => outcomes[status] = outcomes.GetValueOrDefault(status) + 1;
 
     private static void SaveHistory(Plugin? plugin, TrailerScanHistoryEntry entry)
     {
