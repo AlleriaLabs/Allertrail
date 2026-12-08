@@ -68,12 +68,12 @@ public sealed class HdTrailersProvider(HttpClient httpClient)
         var fallback = NormalizeQuality(fallbackQuality, "720p");
         var rank = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
         {
-            [preferred] = 0,
-            [fallback] = 1,
-            ["1080p"] = 2,
-            ["720p"] = 3,
-            ["480p"] = 4
+            [preferred] = 0
         };
+        if (!rank.ContainsKey(fallback)) rank[fallback] = 1;
+        if (!rank.ContainsKey("1080p")) rank["1080p"] = 2;
+        if (!rank.ContainsKey("720p")) rank["720p"] = 3;
+        if (!rank.ContainsKey("480p")) rank["480p"] = 4;
 
         foreach (var moviePage in moviePages)
         {
