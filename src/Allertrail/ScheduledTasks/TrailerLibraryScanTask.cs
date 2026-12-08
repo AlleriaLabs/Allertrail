@@ -128,37 +128,48 @@ public sealed class TrailerLibraryScanTask(
                     var savedFromHdTrailers = false;
                     if (item is MediaBrowser.Controller.Entities.Movies.Movie)
                     {
-                        var hdSearch = await hdTrailersProvider.FindAsync(
-                            item.Name ?? string.Empty,
-                            configuration.PreferredQuality,
-                            configuration.FallbackQuality,
-                            cancellationToken).ConfigureAwait(false);
-                        Increment(outcomes, "HDTrailers." + hdSearch.Status);
-
-                        foreach (var candidate in hdSearch.Candidates)
+                        try
                         {
-                            try
-                            {
-                                var hdPath = await trailerStore.DownloadAsync(
-                                    new Uri(candidate.Url), folder, baseName, cancellationToken).ConfigureAwait(false);
-                                downloaded++;
-                                savedFromHdTrailers = true;
-                                logger.LogInformation(
-                                    "Allertrail downloaded {Quality} trailer for {Title} from HD-Trailers.net. Path: {Path}",
-                                    candidate.Quality, item.Name, hdPath);
-                                break;
-                            }
-                            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
-                            catch (Exception exception)
-                            {
-                                logger.LogWarning(exception,
-                                    "HD-Trailers.net {Quality} download failed for {Title}; trying the next available source or quality.",
-                                    candidate.Quality, item.Name);
-                            }
-                        }
+                            var hdSearch = await hdTrailersProvider.FindAsync(
+                                item.Name ?? string.Empty,
+                                configuration.PreferredQuality,
+                                configuration.FallbackQuality,
+                                cancellationToken).ConfigureAwait(false);
+                            Increment(outcomes, "HDTrailers." + hdSearch.Status);
 
-                        if (hdSearch.Candidates.Count > 0 && !savedFromHdTrailers)
-                            Increment(outcomes, "HDTrailers.DownloadFailed");
+                            foreach (var candidate in hdSearch.Candidates)
+                            {
+                                try
+                                {
+                                    var hdPath = await trailerStore.DownloadAsync(
+                                        new Uri(candidate.Url), folder, baseName, cancellationToken).ConfigureAwait(false);
+                                    downloaded++;
+                                    savedFromHdTrailers = true;
+                                    logger.LogInformation(
+                                        "Allertrail downloaded {Quality} trailer for {Title} from HD-Trailers.net. Path: {Path}",
+                                        candidate.Quality, item.Name, hdPath);
+                                    break;
+                                }
+                                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+                                catch (Exception exception)
+                                {
+                                    logger.LogWarning(exception,
+                                        "HD-Trailers.net {Quality} download failed for {Title}; trying the next available source or quality.",
+                                        candidate.Quality, item.Name);
+                                }
+                            }
+
+                            if (hdSearch.Candidates.Count > 0 && !savedFromHdTrailers)
+                                Increment(outcomes, "HDTrailers.DownloadFailed");
+                        }
+                        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
+                        catch (Exception exception)
+                        {
+                            Increment(outcomes, "HDTrailers.ProviderError");
+                            logger.LogWarning(exception,
+                                "HD-Trailers.net lookup failed for {Title}; falling back to Internet Archive.",
+                                item.Name);
+                        }
                     }
 
                     if (savedFromHdTrailers) continue;
