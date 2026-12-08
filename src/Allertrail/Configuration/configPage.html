@@ -36,8 +36,8 @@
                     <h4>Recent scans</h4>
                     <div class="table-responsive">
                         <table id="AllertrailHistory">
-                            <thead><tr><th>Completed</th><th>Status</th><th>Media items</th><th>Local trailers</th><th>TMDb references</th><th>Auto-downloaded</th></tr></thead>
-                            <tbody id="AllertrailHistoryRows"><tr><td colspan="5">No scan history yet.</td></tr></tbody>
+                            <thead><tr><th>Completed</th><th>Status</th><th>Media items</th><th>Local trailers</th><th>TMDb references</th><th>Auto-downloaded</th><th>Checked / result</th></tr></thead>
+                            <tbody id="AllertrailHistoryRows"><tr><td colspan="7">No scan history yet.</td></tr></tbody>
                         </table>
                     </div>
                     <h4>Discovered trailer links</h4>
@@ -53,7 +53,7 @@
                 <section class="allertrail-panel">
                     <h3>Settings</h3>
                     <p class="allertrail-muted">Plugin updates are loaded by Jellyfin at server startup. Installing an update does not safely hot-reload the plugin. Wait until viewers finish before restarting Jellyfin; Allertrail will not restart the server automatically.</p>
-                    <p>Automatic downloads run as part of every scheduled library scan. Allertrail searches Internet Archive for an exact-title trailer file, verifies that the record declares an approved Creative Commons or public-domain license, and downloads only a direct MP4, M4V, MKV or WebM trailer file. YouTube and Vimeo hosted pages are never downloaded. The scan checks up to 10 eligible missing items per run; existing trailer files are never overwritten. Results appear in scan history and the Jellyfin server log.</p>
+                    <p>Automatic downloads run as part of every scheduled library scan. Allertrail searches Internet Archive for an exact-title trailer file, verifies that the record declares an approved Creative Commons or public-domain license, and downloads only a direct MP4, M4V, MKV or WebM trailer file. YouTube and Vimeo hosted pages are never downloaded. The scan checks the next 10 missing items per run and resumes from the last checked title on the following scan; existing trailer files are never overwritten. Scan history reports why checked items did not qualify; the scan cursor ensures later batches are reached.</p>
                     <form id="AllertrailConfigForm">
                         <div class="checkboxContainer checkboxContainer-withDescription">
                             <label class="emby-checkbox-label">
@@ -251,7 +251,8 @@
                         String(entry.TotalItems || 0),
                         String(entry.ItemsWithLocalTrailer || 0) + ' / ' + String(entry.ItemsMissingLocalTrailer || 0) + ' missing',
                         String(entry.HostedTrailerReferences || 0),
-                        String(entry.AutomaticTrailersDownloaded || 0) + ' downloaded'
+                        String(entry.AutomaticTrailersDownloaded || 0) + ' downloaded',
+                        String(entry.AutomaticDownloadAttempts || 0) + ' checked · ' + (entry.AutomaticDownloadDiagnostics || 'No diagnostic data')
                     ].forEach(function (value) {
                         const cell = document.createElement('td');
                         cell.textContent = value;
