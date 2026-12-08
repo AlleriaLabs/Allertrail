@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.4.1.0",
+        "changelog": "Adds HD-Trailers.net direct-file movie downloads, quality fallback, and resilient Internet Archive fallback.",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/AlleriaLabs/Allertrail/releases/download/v0.4.1.0/Allertrail-Jellyfin-12.zip",
+        "checksum": "5c27ea8055f320173577543f2d027f00",
+        "timestamp": "2026-12-08T04:07:57Z"
+      },
+      {
         "version": "0.4.0.0",
         "changelog": "Adds HD-Trailers.net direct-file movie downloads with quality preference and retains Internet Archive open-license fallback.",
         "targetAbi": "12.0.0.0",
