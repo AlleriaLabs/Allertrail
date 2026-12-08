@@ -16,6 +16,7 @@ public sealed class PluginConfiguration : BasePluginConfiguration
         IncludeMovies = true;
         IncludeSeries = true;
         ScanHistory = [];
+        AutomaticDownloadCursor = string.Empty;
     }
 
     public bool Enabled { get; set; }
@@ -25,18 +26,12 @@ public sealed class PluginConfiguration : BasePluginConfiguration
     public string FallbackQuality { get; set; }
     public bool IncludeMovies { get; set; }
     public bool IncludeSeries { get; set; }
+    public string AutomaticDownloadCursor { get; set; } = string.Empty;
 
-    /// <summary>Most recent scan summaries, newest first, capped by the scan task.</summary>
     public List<TrailerScanHistoryEntry> ScanHistory { get; set; } = [];
-
-    /// <summary>Latest discovered hosted trailer references, newest scan first.</summary>
     public string DiscoveredTrailersJson { get; set; } = "[]";
-
 }
 
-/// <summary>
-/// Persisted summary of one Allertrail scan. Does not contain API credentials.
-/// </summary>
 public sealed class TrailerScanHistoryEntry
 {
     public DateTimeOffset CompletedAt { get; set; }
@@ -52,5 +47,6 @@ public sealed class TrailerScanHistoryEntry
     public int HostedTrailerReferences { get; set; }
     public int AutomaticTrailersDownloaded { get; set; }
     public int AutomaticDownloadAttempts { get; set; }
+    public string AutomaticDownloadDiagnostics { get; set; } = string.Empty;
     public string Note { get; set; } = string.Empty;
 }
