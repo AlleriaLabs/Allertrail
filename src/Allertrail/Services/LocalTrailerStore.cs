@@ -1,13 +1,13 @@
 namespace Allertrail.Services;
 
 /// <summary>
-/// Downloads a direct, administrator-supplied HTTPS video-file URL beside a media item.
+/// Downloads a direct HTTPS video-file URL discovered from an approved trailer provider beside a media item.
 /// Hosted video pages (including YouTube watch URLs) are deliberately rejected.
 /// </summary>
 public sealed class LocalTrailerStore(HttpClient httpClient)
 {
     private const long MaximumBytes = 2L * 1024 * 1024 * 1024;
-    private static readonly string[] AllowedExtensions = [".mp4", ".m4v", ".mkv", ".webm"];
+    private static readonly string[] AllowedExtensions = [".mp4", ".m4v", ".mkv", ".webm", ".mov", ".wmv", ".asf"];
 
     public async Task<string> DownloadAsync(
         Uri directMediaUri,
@@ -81,6 +81,6 @@ public sealed class LocalTrailerStore(HttpClient httpClient)
 
         var extension = Path.GetExtension(uri.AbsolutePath).ToLowerInvariant();
         if (!AllowedExtensions.Contains(extension, StringComparer.Ordinal))
-            throw new InvalidOperationException("The URL must point directly to an MP4, M4V, MKV, or WebM file.");
+            throw new InvalidOperationException("The URL must point directly to an MP4, M4V, MKV, WebM, MOV, WMV, or ASF file.");
     }
 }
